@@ -242,6 +242,14 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .laps th{text-align:left;color:var(--muted);font-weight:500;padding:4px 8px;border-bottom:1px solid var(--line)}
 .laps td{padding:5px 8px;border-bottom:1px solid var(--line)}
 .laps .hit{color:var(--z3)} .laps .miss{color:var(--z5)}
+.glossary-grid{display:grid;grid-template-columns:190px 1fr;gap:16px;margin-top:10px}
+.glossary-list{display:flex;flex-direction:column;gap:2px;align-items:stretch}
+.glossary-list button{border:0;background:none;padding:6px 12px;border-radius:8px;color:var(--muted);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer}
+.glossary-list button[aria-selected="true"]{background:var(--panel2);color:var(--text)}
+.glossary-detail h3{margin:0 0 6px;font:600 18px/1.2 var(--num);color:var(--text)}
+.glossary-detail h4{margin:14px 0 6px;font:600 14px/1.2 var(--num);color:var(--text)}
+.glossary-detail .note{margin:0 0 12px}
+@media (max-width:520px){.glossary-grid{grid-template-columns:1fr}}
 @media (max-width: 640px){ .rep .two{grid-template-columns:1fr} }
 .tabs .ti{display:none}
 .plan-card{background:var(--panel);border-radius:14px;padding:14px 16px;margin-bottom:12px}
@@ -574,6 +582,15 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
         <canvas class="chart" id="pg-ftp" aria-label="FTP over time"></canvas>
         <p class="note" style="margin-top:8px">A dot is only a fair estimate if those 20 minutes were an all-out effort.</p>
       </div>
+      <section id="glossary" class="glossary">
+        <h2 class="section-title" data-i18n="Training abbreviations">Training abbreviations</h2>
+        <p class="note" data-i18n="Pick an abbreviation to see what it means and how to read its values.">Pick an abbreviation to see what it means and how to read its values.</p>
+        <div class="glossary-grid">
+          <div class="glossary-list" id="glossary-list" role="tablist" aria-orientation="vertical"></div>
+          <div class="glossary-detail" id="glossary-detail"></div>
+        </div>
+        <p class="note" id="glossary-caveat" hidden data-i18n="These are indicative ranges, not rigid boundaries. Interpretation also depends on the duration of the workout.">These are indicative ranges, not rigid boundaries. Interpretation also depends on the duration of the workout.</p>
+      </section>
     </div></div>
   </main>
 
@@ -728,6 +745,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 
 <script src="/qr.js"></script>
 <script src="/i18n.js"></script>
+<script src="/glossary.js"></script>
 <script>
 /* If i18n.js itself fails to load, stay in English and never leave the app waiting. */
 if(!window.PedalaI18n){
@@ -1984,6 +2002,7 @@ function chart(cv, min, max, fmt = v => Math.round(v)){
   const line = (pts, color, width = 2) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
   return { g, L, T, w, h, Y, xLabel, line };
 }
+function renderGlossary(){ PedalaGlossary.render($("#glossary")); }
 let progressRides = [];
 async function renderProgress(){
   renderCoachBox();
@@ -3435,7 +3454,7 @@ function runInit(){
   if(rt && !S.workout){ S.route = rt; $("#wo-name").textContent = workoutLabel(rt); $("#wo-meta").textContent = `· ${numFixed(rt.len / 1000, 1)} km · ↑${rt.gain} m`; }
   const v = store.get("video", null); v ? setVideo(v) : store.get("stageMode", null) === "dash" ? setDash() : showPicker();
   const mu = store.get("music", null); if(mu) setMusic(mu, false);
-  fillSettings(); render();
+  fillSettings(); renderGlossary(); render();
   applyToggles();
   remoteChip(); remoteConnect(); setInterval(() => { if(remote.phones) remoteSend(); }, 2000);
   autoConnect();

@@ -1187,6 +1187,43 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     }
   });
 
+  await test("glossary: the Progress page lists abbreviations alphabetically and shows a detail panel", async () => {
+    const p = await open({ sync: false });
+    await p.click('[data-view="progress"]'); await p.waitForTimeout(300);
+    assert.equal(await p.locator("#glossary").isVisible(), true);
+    assert.deepEqual(await p.$$eval("#glossary-list button", els => els.map(e => e.textContent.trim())),
+      ["ATL", "CTL", "FTP", "HR zone", "IF", "NP", "TSB", "TSS", "VO2max"]);
+    await p.locator("#glossary-list button", { hasText: /^IF$/ }).click();
+    const panel = p.locator('#glossary-detail [role="tabpanel"]:visible');
+    assert.equal(await panel.count(), 1, "one panel is visible");
+    const text = await panel.textContent();
+    for(const s of ["Intensity Factor", "How to read IF values", "Training load"]) assert.ok(text.includes(s), s);
+    assert.equal(await panel.locator("table.laps tbody tr").count(), 7);
+    assert.match(await panel.locator("table.laps tbody tr").first().textContent(), /0\.50.*0\.60.*Very easy, recovery/);
+    await p.locator("#glossary-list button", { hasText: /^FTP$/ }).click();
+    const ftp = p.locator('#glossary-detail [role="tabpanel"]:visible');
+    assert.equal(await ftp.count(), 1, "only one panel is visible after switching");
+    assert.match(await ftp.textContent(), /FTP/);
+    await p.context().close();
+  });
+
+  await test("glossary: it stays visible with no rides", async () => {
+    const p = await open({ sync: false });
+    await p.click('[data-view="progress"]'); await p.waitForTimeout(300);
+    assert.equal(await p.locator("#pg-body").isHidden(), true, "no rides hides the Progress body");
+    assert.equal(await p.locator("#glossary").isVisible(), true, "the glossary stays visible");
+    await p.context().close();
+  });
+
+  await test("glossary: the phone layout does not overflow", async () => {
+    const p = await open({ mobile: true, viewport: { width: 360, height: 740 }, sync: false });
+    await p.click('[data-view="progress"]'); await p.waitForTimeout(300);
+    assert.equal(await p.locator("#glossary").isVisible(), true);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `scrollWidth ${await p.evaluate(() => document.documentElement.scrollWidth)} vs ${await p.evaluate(() => window.innerWidth)}`);
+    await p.context().close();
+  });
+
   await test("settings: Click and HR toggles hide their UI", async () => {
     const p = await open({ settings: { clickOn: false, hrOn: false } });
     assert.ok(await p.evaluate(() => $("#chip-click-p").hidden && $("#chip-click-m").hidden));

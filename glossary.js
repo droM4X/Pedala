@@ -69,8 +69,86 @@
 
   const byKey = Object.fromEntries(entries.map(entry => [entry.key, entry]));
 
-  /* Task 2 fills the Progress section from this data. */
-  function render(root){}
+  const t = (s, vars) => PedalaI18n.t(s, vars);
+  const num = n => PedalaI18n.tnum(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const slug = key => key.replace(/[^A-Za-z0-9]+/g, "-");
+
+  /* Build every panel at startup so each English string reaches t() during the ?i18n=keys walk.
+     Selection only toggles aria-selected and hidden. */
+  function render(root){
+    if(!root) return;
+    const list = root.querySelector("#glossary-list");
+    const detail = root.querySelector("#glossary-detail");
+    const caveat = root.querySelector("#glossary-caveat");
+    if(!list || !detail) return;
+    list.textContent = "";
+    detail.textContent = "";
+    const panels = new Map();
+
+    entries.forEach((entry, i) => {
+      const id = slug(entry.key);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "glossary-tab-" + id;
+      button.setAttribute("role", "tab");
+      button.setAttribute("aria-controls", "glossary-panel-" + id);
+      button.setAttribute("aria-selected", i === 0 ? "true" : "false");
+      button.textContent = entry.key;
+      list.append(button);
+
+      const panel = document.createElement("div");
+      panel.id = "glossary-panel-" + id;
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", button.id);
+      panel.hidden = i !== 0;
+
+      const name = document.createElement("h3");
+      name.textContent = t(entry.name);
+      const desc = document.createElement("p");
+      desc.className = "note";
+      desc.textContent = t(entry.desc);
+      panel.append(name, desc);
+
+      if(entry.bands && entry.bands.length){
+        const bandTitle = document.createElement("h4");
+        bandTitle.textContent = t(entry.bandTitle);
+        const wrap = document.createElement("div");
+        wrap.className = "laps-wrap";
+        const table = document.createElement("table");
+        table.className = "laps";
+        const head = table.createTHead().insertRow();
+        for(const heading of [entry.key, t(entry.bandHeader)]){
+          const th = document.createElement("th");
+          th.textContent = heading;
+          head.append(th);
+        }
+        const body = table.createTBody();
+        for(const band of entry.bands){
+          const row = body.insertRow();
+          row.insertCell().textContent = num(band.lo) + (band.hi === null ? "+" : "\u2013" + num(band.hi));
+          row.insertCell().textContent = t(band.label);
+        }
+        wrap.append(table);
+        panel.append(bandTitle, wrap);
+      }
+
+      detail.append(panel);
+      panels.set(entry.key, panel);
+      button.addEventListener("click", () => select(entry.key));
+    });
+
+    function select(key){
+      const entry = byKey[key];
+      for(const e of entries){
+        const chosen = e.key === key;
+        list.querySelector("#glossary-tab-" + slug(e.key)).setAttribute("aria-selected", chosen ? "true" : "false");
+        panels.get(e.key).hidden = !chosen;
+      }
+      if(caveat) caveat.hidden = !(entry && entry.bands && entry.bands.length);
+    }
+
+    select(entries[0].key);
+  }
 
   return { entries, byKey, render };
 });
