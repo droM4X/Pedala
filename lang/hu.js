@@ -15,7 +15,7 @@ function huDuration(sec){
   const mm = m ? `${m} perc` : "", ss = x ? `${x} másodperc` : "";
   return [mm, ss].filter(Boolean).join(" ");
 }
-const huCadence = (lo, hi, any = 999) => hi >= any ? `kadencia ${lo} vagy több` : `kadencia ${lo} és ${hi} között`;
+const huCadence = (lo, hi, any = 999) => hi >= any ? `pedálfordulat ${lo} vagy több` : `pedálfordulat ${lo} és ${hi} között`;
 PedalaI18n.add({
   code: "hu",
   name: "Magyar",
@@ -70,7 +70,7 @@ PedalaI18n.add({
     "20 minutes of easy spinning at 52% of FTP.": "20 perc könnyű tekérés FTP 52%-án.",
     "21 hairpins, 1120 m. The first two kilometres are the steepest (over 10%); the end is gentler.": "21 hajtűkanyar, 1120 m. Az első két kilométer a legmeredekebb (10% felett); a vége szelídebb.",
     "23 km and almost 1400 m. It flattens briefly at the Skywalk, then a steep finish to the top.": "23 km és csaknem 1400 m. A Skywalknál rövid szakaszon kisimul, aztán meredek zárás a csúcsig.",
-    "24 virtual gears with the same ratios as Zwift (0.75 to 5.49). Resistance comes from the gradient, your speed and the virtual gear against your real chainring/Cog ratio, so enter how many teeth your chainring and Cog have.": "24 virtuális fokozat, ugyanazokkal az áttételekkel, mint a Zwiftnél (0,75–5,49). Az ellenállást a dőlésszög, a sebességed és a virtuális fokozat adja a valódi lánckereked/Cog áttételéhez képest, ezért add meg, hány fogos a lánckereked és a Cog.",
+    "24 virtual gears with the same ratios as Zwift (0.75 to 5.49). Resistance comes from the gradient, your speed and the virtual gear against your real chainring/Cog ratio, so enter how many teeth your chainring and Cog have.": "24 virtuális fokozat, ugyanazokkal az áttételekkel, mint a Zwiftnél (0,75–5,49). Az ellenállást a szint, a sebességed és a virtuális fokozat adja a valódi lánckereked/Cog áttételéhez képest, ezért add meg, hány fogos a lánckereked és a Cog.",
     "3 × (4 min at 108%, 2.5 min easy).": "3 × (4 perc 108%-on, 2,5 perc könnyű).",
     "3 × 200 m with 45 s rest": "3 × 200 m, 45 mp pihenővel",
     "3 × 4 min: a minute at 105%, then a minute at 95% of FTP.": "3 × 4 perc: egy perc 105%-on, majd egy perc FTP 95%-án.",
@@ -158,10 +158,10 @@ PedalaI18n.add({
     "brick": "brick",
     "Brick · {min} min run": "Brick · {min} perc futás",
     "By heart rate": "Pulzus alapján",
-    "Cadence": "Kadencia",
-    "Cadence · {target}": "Kadencia · {target}",
-    "Cadence dropped, easing off": "A kadencia leesett, enyhítés",
-    "Cadence pyramid": "Kadenciapiramis",
+    "Cadence": "Pedálfordulat",
+    "Cadence · {target}": "Pedálfordulat · {target}",
+    "Cadence dropped, easing off": "A pedálfordulat leesett, enyhítés",
+    "Cadence pyramid": "Pedálfordulatpiramis",
     "Calendar and reminder": "Naptár és emlékeztető",
     "Calf raise": "Lábujjhegyre emelkedés",
     "Can't reach YouTube. Check your internet connection.": "Nem érhető el a YouTube. Ellenőrizd az internetkapcsolatot.",
@@ -226,11 +226,11 @@ PedalaI18n.add({
     "easier": "könnyebb",
     "Easier gear": "Könnyebb fokozat",
     "Easy": "Könnyű",
-    "Easy power while cadence climbs from 80 to 120+ rpm and back. Find your highest cadence without bouncing.": "Könnyű teljesítmény, miközben a kadencia 80-ról 120+ rpm-re nő, majd vissza. Keresd a legmagasabb kadenciát, amelynél még nem pattogsz a nyeregben.",
+    "Easy power while cadence climbs from 80 to 120+ rpm and back. Find your highest cadence without bouncing.": "Könnyű teljesítmény, miközben a pedálfordulat 80-ról 120+ rpm-re nő, majd vissza. Keresd a legmagasabb pedálfordulatot, amelynél még nem pattogsz a nyeregben.",
     "Easy reverse lunge": "Könnyű hátralépéses kitörés",
     "Easy workout": "Könnyű edzés",
     "Easy, with two short 1-minute wake-ups at FTP.": "Könnyű, két rövid, 1 perces FTP-ébresztéssel.",
-    "Eight high-cadence bursts at light resistance. Sit still, no bouncing in the saddle.": "Nyolc magas kadenciás roham könnyű ellenálláson. Ülj stabilan, ne pattogj a nyeregben.",
+    "Eight high-cadence bursts at light resistance. Sit still, no bouncing in the saddle.": "Nyolc magas pedálfordulatú roham könnyű ellenálláson. Ülj stabilan, ne pattogj a nyeregben.",
     "Elbows under shoulders, body straight from head to heels; on your knees is fine.": "Könyök a vállak alatt, test egyenes fejtől a sarkig; a térden is rendben van.",
     "Enable": "Engedélyezés",
     "End plan": "Terv befejezése",
@@ -275,7 +275,7 @@ PedalaI18n.add({
     "Full screen": "Teljes képernyő",
     "Full screen is not available": "A teljes képernyő nem elérhető",
     "Functional Threshold Power": "Functional Threshold Power",
-    "Gear · 0% grade": "Fokozat · 0% dőlésszög",
+    "Gear · 0% grade": "Fokozat · 0% szint",
     "Gear · ratio {ratio}": "Fokozat · áttétel {ratio}",
     "Gears": "Fokozatok",
     "Glute bridge": "Csípőhíd",
@@ -283,8 +283,8 @@ PedalaI18n.add({
     "Good amateur": "Jó amatőr",
     "Google Calendar ignores the reminders in an imported file, so set it up like this: on a computer, create a new calendar in Google Calendar called <b>Pedala</b>, in its settings under <b>Event notifications</b> add a notification (e.g. 2 hours before), then in <b>Settings → Import & export</b> import the file into the Pedala calendar. Samsung Calendar and Outlook read the reminder from the file itself.": "A Google Naptár figyelmen kívül hagyja az importált fájlban lévő emlékeztetőket, ezért állítsd be így: számítógépen hozz létre egy új naptárat a Google Naptárban <b>Pedala</b> néven, a beállításaiban az <b>Eseményértesítések</b> alatt adj hozzá egy értesítést (például 2 órával előtte), majd a <b>Beállítások → Importálás és exportálás</b> alatt importáld a fájlt a Pedala naptárba. A Samsung Naptár és az Outlook magából a fájlból olvassa ki az emlékeztetőt.",
     "Google refuses the key because it is restricted to websites. In Google Cloud Console set this key to <b>Application restrictions: None</b> and keep API restrictions on YouTube Data API v3.": "A Google elutasítja a kulcsot, mert webhelyekre van korlátozva. A Google Cloud Console-ban állítsd a kulcsnál az <b>Alkalmazáskorlátozások: Nincs</b> értéket, és tartsd meg az API-korlátozást a YouTube Data API v3-on.",
-    "Grade": "Dőlésszög",
-    "grade {pct} %": "dőlésszög {pct} %",
+    "Grade": "Szint",
+    "grade {pct} %": "szint {pct} %",
     "Gravel forest": "Kavicsos erdő",
     "h": "óra",
     "Half squat, slowly": "Félguggolás, lassan",
@@ -300,9 +300,9 @@ PedalaI18n.add({
     "Heart rate zones define workout intensity relative to your maximum heart rate or lactate-threshold heart rate. They help you tell whether you are working in a recovery, endurance or intense range.": "Pulzuszónák, amelyek a maximális pulzushoz vagy a laktátküszöb-pulzushoz viszonyítva határozzák meg az edzés intenzitását. Segítségükkel követhető, hogy regeneráló, állóképességi vagy intenzív tartományban dolgozol.",
     "Heart-rate zones: Z1 up to 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 above 90% of max.": "Pulzuszónák: Z1 60%-ig, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 a maximum 90%-a felett.",
     "High": "Magas",
-    "High and low cadence": "Magas és alacsony kadencia",
-    "High cadence": "Magas kadencia",
-    "High cadence, stay seated": "Magas kadencia, maradj ülve",
+    "High and low cadence": "Magas és alacsony pedálfordulat",
+    "High cadence": "Magas pedálfordulat",
+    "High cadence, stay seated": "Magas pedálfordulat, maradj ülve",
     "High load": "Nagy terhelés",
     "High workout": "Nagy",
     "Highest average power for each duration, all time and in the last 6 weeks.": "A legmagasabb átlagteljesítmény az egyes időtartamokra, összesítve és az elmúlt 6 hétben.",
@@ -315,7 +315,7 @@ PedalaI18n.add({
     "HR {bpm} · {w} W": "Pulzus {bpm} · {w} W",
     "Import .gpx": ".gpx importálása",
     "Import .zwo": ".zwo importálása",
-    "Import a GPX file (e.g. Stelvio from a Strava route). The trainer follows the gradient; shift gears with the Click or the − and + buttons.": "Importálj egy GPX-fájlt (például a Stelviót egy Strava-útvonalból). A trainer követi a dőlésszöget; a Clickkel vagy a − és + gombokkal válts fokozatot.",
+    "Import a GPX file (e.g. Stelvio from a Strava route). The trainer follows the gradient; shift gears with the Click or the − and + buttons.": "Importálj egy GPX-fájlt (például a Stelviót egy Strava-útvonalból). A trainer követi a szintet; a Clickkel vagy a − és + gombokkal válts fokozatot.",
     "Import backup": "Biztonsági mentés importálása",
     "Imported": "Importálva",
     "In a free ride or on a route a lap is that many kilometres long, and the voice announces its average. Workout intervals make their own laps.": "Szabad tekerésnél vagy útvonalon egy kör ilyen hosszú kilométerben, és a hang bemondja az átlagát. Az edzés intervallumai saját köröket alkotnak.",
@@ -370,11 +370,11 @@ PedalaI18n.add({
     "Longest weekday session: {weekday} {unit} · longest Sunday: {sunday} {unit2} · total {n} rides.": "Leghosszabb hétköznapi edzés: {weekday} {unit} · leghosszabb vasárnapi: {sunday} {unit2} · összesen {n} tekerés.",
     "Look for remembered devices": "Emlékezett eszközök keresése",
     "Look on intervals.icu": "Nézd meg az intervals.icu-n",
-    "Low cadence": "Alacsony kadencia",
-    "Low cadence, big gear": "Alacsony kadencia, nehéz fokozat",
+    "Low cadence": "Alacsony pedálfordulat",
+    "Low cadence, big gear": "Alacsony pedálfordulat, nehéz fokozat",
     "Low fitness load": "Alacsony edzettségi terhelés",
     "Low load": "Alacsony terhelés",
-    "Low-cadence torque": "Alacsony kadenciás nyomaték",
+    "Low-cadence torque": "Alacsony pedálfordulatú nyomaték",
     "Lower intensity": "Intenzitás csökkentése",
     "Mallorca": "Mallorca",
     "Maximal Oxygen Uptake": "Maximal Oxygen Uptake",
@@ -575,7 +575,7 @@ PedalaI18n.add({
     "Start plan": "Terv indítása",
     "Starts {date}": "Kezdés: {date}",
     "Steady Z2 ride with a few short tempo efforts.": "Egyenletes Z2 tekerés néhány rövid tempószakasszal.",
-    "Steady Zone 2 ride (65% of FTP). Conversational pace, cadence 85–95.": "Egyenletes 2. zónás tekerés (FTP 65%-a). Beszélgetős tempó, kadencia 85–95.",
+    "Steady Zone 2 ride (65% of FTP). Conversational pace, cadence 85–95.": "Egyenletes 2. zónás tekerés (FTP 65%-a). Beszélgetős tempó, pedálfordulat 85–95.",
     "Stelvio": "Stelvio",
     "Step back and lower the back knee towards the floor; front knee above the foot.": "Lépj hátra, és engedd a hátsó térdet a padló felé; az első térd a lábfej fölött.",
     "Stop music": "Zene leállítása",
@@ -799,7 +799,7 @@ PedalaI18n.add({
       const dur = typeof ctx.duration === "function" ? ctx.duration : huDuration;
       const watt = typeof ctx.watts === "function" ? ctx.watts : huWatts;
       if(lap.cadTgt){   // drill laps: report only the drill parts, stay quiet on recoveries
-        if(lap.cadTgt[0] >= 100 || lap.cadTgt[1] <= 70) return `Átlagos kadencia ${lap.avgCad}.`;
+        if(lap.cadTgt[0] >= 100 || lap.cadTgt[1] <= 70) return `Átlagos pedálfordulat ${lap.avgCad}.`;
         return "";
       }
       if(lap.kind === "dist") return `${lap.km} kilométer. Az utolsó ${lap.kmLimit} kilométer ${dur(lap.dur)} alatt, átlag ${watt(lap.avgP)}.`;

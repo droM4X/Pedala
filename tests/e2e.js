@@ -427,13 +427,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await test("voice: Hungarian is spoken with a hu-HU voice, and a missing one falls back with a Hungarian notice", async () => {
     const hu = await open({ settings: { lang: "hu" }, voices: [["Google magyar", "hu-HU"], ["Samsung English", "en-US"]] });
     await hu.click('[data-view="settings"]'); await hu.click("#btn-voice-test"); await hu.waitForTimeout(300);
-    assert.equal((await hu.evaluate(() => __spoken))[0], "10 másodperc múlva: 3 perc 265 watton, kadencia 90 és 100 között.");
+    assert.equal((await hu.evaluate(() => __spoken))[0], "10 másodperc múlva: 3 perc 265 watton, pedálfordulat 90 és 100 között.");
     assert.match(await hu.textContent("#voice-note"), /^A bemondások Magyar nyelven szólnak/);
 
     await hu.click('[data-view="ride"]');
     await hu.evaluate(() => { S.workout = { ftp: 230, builtin: true }; say(() => segmentSpeech({ d: 200, free: true, note: "High cadence, stay seated", cad: [90, CAD_ANY] }), true); S.workout = null; });
     await hu.waitForTimeout(100);
-    assert.equal((await hu.evaluate(() => __spoken)).at(-1), "Magas kadencia, maradj ülve. 3 perc 20 másodperc szabadon, kadencia 90 vagy több");
+    assert.equal((await hu.evaluate(() => __spoken)).at(-1), "Magas pedálfordulat, maradj ülve. 3 perc 20 másodperc szabadon, pedálfordulat 90 vagy több");
 
     await hu.evaluate(() => { S.workout = { ftp: 230 }; S.bias = 1; say(() => segmentSpeech({ d: 200, lo: 200 / settings.ftp, hi: 265 / settings.ftp }), true); S.workout = null; });
     await hu.waitForTimeout(100);
