@@ -432,6 +432,29 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
     assert.throws(() => QR.encode("hello", { ecc: "L" }), /ECC level M/);
   });
 
+  /* ---------- glossary.js ---------- */
+  const G = require("../glossary.js");
+
+  await test("glossary: entries are sorted, keyed and complete", () => {
+    assert.deepEqual(G.entries.map(e => e.key), ["ATL", "CTL", "FTP", "HR zone", "IF", "NP", "TSB", "TSS", "VO2max"]);
+    for(const e of G.entries){
+      assert.equal(G.byKey[e.key], e, `${e.key} is reachable through byKey`);
+      assert.ok(typeof e.name === "string" && e.name.trim(), `${e.key} has a name`);
+      assert.ok(typeof e.desc === "string" && e.desc.trim(), `${e.key} has a description`);
+    }
+    const IF = G.byKey.IF;
+    assert.equal(IF.name, "Intensity Factor");
+    assert.equal(IF.bandTitle, "How to read IF values");
+    assert.equal(IF.bandHeader, "Training load");
+    assert.ok(IF.desc.startsWith("Intensity Factor is the ratio"));
+    assert.equal(IF.bands.length, 7);
+    assert.deepEqual(IF.bands.map(b => b.lo), [0.5, 0.6, 0.75, 0.85, 0.95, 1.05, 1.15]);
+    assert.deepEqual(IF.bands.map(b => b.hi), [0.6, 0.75, 0.85, 0.95, 1.05, 1.15, null]);
+    assert.deepEqual(IF.bands.map(b => b.label),
+      ["Very easy, recovery", "Easy endurance", "Moderate, tempo", "Hard", "Around threshold", "Very intense", "Short, very intense effort"]);
+    for(const e of G.entries) if(e !== IF) assert.equal(e.bands, undefined, `${e.key} has no invented reference table`);
+  });
+
   for(const [s, n, e] of results) console.log(`${s === "ok" ? "✓" : "✗"} ${n}${e ? "\n    " + e.message : ""}`);
   const failed = results.filter(r => r[0] !== "ok").length;
   console.log(`\n${results.length - failed} passed, ${failed} failed`);
