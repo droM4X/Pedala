@@ -1224,6 +1224,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
   });
 
+  await test("glossary: Hungarian labels, caveat and comma decimals", async () => {
+    const p = await open({ settings: { lang: "hu" }, sync: false });
+    await p.click('[data-view="progress"]'); await p.waitForTimeout(300);
+    await p.locator("#glossary-list button", { hasText: /^IF$/ }).click();
+    const panel = p.locator('#glossary-detail [role="tabpanel"]:visible');
+    const text = await panel.textContent();
+    for(const s of ["intenzitási faktor", "IF értékek értelmezése", "Terhelés jellege", "Nagyon könnyű, regeneráló", "0,50"])
+      assert.ok(text.includes(s), s);
+    assert.equal(await p.locator("#glossary-caveat").isVisible(), true);
+    assert.match(await p.textContent("#glossary-caveat"), /Ezek tájékoztató tartományok, nem merev határok\./);
+    assert.equal((await p.textContent("#glossary h2")).trim(), "Edzési rövidítések");
+    await p.context().close();
+  });
+
   await test("settings: Click and HR toggles hide their UI", async () => {
     const p = await open({ settings: { clickOn: false, hrOn: false } });
     assert.ok(await p.evaluate(() => $("#chip-click-p").hidden && $("#chip-click-m").hidden));
