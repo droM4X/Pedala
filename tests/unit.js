@@ -435,24 +435,36 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   /* ---------- glossary.js ---------- */
   const G = require("../glossary.js");
 
-  await test("glossary: entries are sorted, keyed and complete", () => {
-    assert.deepEqual(G.entries.map(e => e.key), ["ATL", "CTL", "FTP", "HR zone", "IF", "NP", "TSB", "TSS", "VO2max"]);
+  await test("glossary: nine entries, each with string value bands", () => {
+    assert.deepEqual(G.entries.map(e => e.key), ["ATL", "CTL", "FTP", "HR Zone", "IF", "NP", "TSB", "TSS", "VO2Max"]);
     for(const e of G.entries){
       assert.equal(G.byKey[e.key], e, `${e.key} is reachable through byKey`);
       assert.ok(typeof e.name === "string" && e.name.trim(), `${e.key} has a name`);
       assert.ok(typeof e.desc === "string" && e.desc.trim(), `${e.key} has a description`);
+      assert.equal(e.bandTitle, "Value table", `${e.key} uses the shared value-table heading`);
+      assert.equal(e.valueHeader, "Value", `${e.key} uses the shared value header`);
+      assert.equal(e.bandHeader, "Interpretation", `${e.key} uses the shared interpretation header`);
+      assert.ok(Array.isArray(e.bands) && e.bands.length, `${e.key} has bands`);
+      for(const band of e.bands){
+        assert.equal(typeof band.value, "string", `${e.key} band value is an i18n string`);
+        assert.equal(typeof band.label, "string", `${e.key} band label is an i18n string`);
+        assert.ok(band.value.trim() && band.label.trim(), `${e.key} band strings are non-empty`);
+        assert.equal(band.lo, undefined, `${e.key} band has no numeric lo`);
+        assert.equal(band.hi, undefined, `${e.key} band has no numeric hi`);
+      }
     }
+  });
+
+  await test("glossary: IF has six rows and NP has one", () => {
     const IF = G.byKey.IF;
     assert.equal(IF.name, "Intensity Factor");
-    assert.equal(IF.bandTitle, "How to read IF values");
-    assert.equal(IF.bandHeader, "Training load");
-    assert.ok(IF.desc.startsWith("Intensity Factor is the ratio"));
-    assert.equal(IF.bands.length, 7);
-    assert.deepEqual(IF.bands.map(b => b.lo), [0.5, 0.6, 0.75, 0.85, 0.95, 1.05, 1.15]);
-    assert.deepEqual(IF.bands.map(b => b.hi), [0.6, 0.75, 0.85, 0.95, 1.05, 1.15, null]);
+    assert.ok(IF.desc.startsWith("The intensity of a workout relative to FTP."));
+    assert.deepEqual(IF.bands.map(b => b.value), ["0.50–0.60", "0.60–0.75", "0.75–0.85", "0.85–0.95", "0.95–1.05", "1.05+"]);
     assert.deepEqual(IF.bands.map(b => b.label),
-      ["Very easy, recovery", "Easy endurance", "Moderate, tempo", "Hard", "Around threshold", "Very intense", "Short, very intense effort"]);
-    for(const e of G.entries) if(e !== IF) assert.equal(e.bands, undefined, `${e.key} has no invented reference table`);
+      ["Very easy", "Easy", "Moderate", "Hard", "Around threshold", "Very intense"]);
+    const NP = G.byKey.NP;
+    assert.deepEqual(NP.bands, [{ value: "Relative to FTP", label: "Representative power for the workout's intensity" }]);
+    assert.equal(G.byKey.FTP.bands.length, 4);
   });
 
   for(const [s, n, e] of results) console.log(`${s === "ok" ? "✓" : "✗"} ${n}${e ? "\n    " + e.message : ""}`);

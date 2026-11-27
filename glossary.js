@@ -8,69 +8,129 @@
 })(typeof window !== "undefined" ? window : globalThis, function(){
   "use strict";
 
+  /* Every entry shows the same two-column value table; only the rows differ. */
+  const table = {
+    bandTitle: "Value table",
+    valueHeader: "Value",
+    bandHeader: "Interpretation"
+  };
+
   const entries = [
     {
       key: "ATL",
       name: "Acute Training Load",
-      desc: "Acute Training Load is the short-term training load: your average daily TSS over the last 7 days. It is often called fatigue, because a hard week pushes it up quickly. A sudden rise means you have taken on a lot of work."
+      desc: "Short-term training load: usually the weighted average TSS of the last 7 days. It indicates recent fatigue.",
+      ...table,
+      bands: [
+        { value: "0–30", label: "Low load" },
+        { value: "30–60", label: "Moderate" },
+        { value: "60–100", label: "High" },
+        { value: "100+", label: "Very high" }
+      ]
     },
     {
       key: "CTL",
       name: "Chronic Training Load",
-      desc: "Chronic Training Load is the long-term training load: your average daily TSS over the last 42 days. It is often called fitness, because it rises slowly as consistent training adds up. A drop means you have been training less than usual."
+      desc: "Long-term training load: usually the weighted average TSS of the last 42 days. One measure of fitness, or of the training capacity you have built up.",
+      ...table,
+      bands: [
+        { value: "0–30", label: "Low fitness load" },
+        { value: "30–60", label: "Moderate" },
+        { value: "60–100", label: "High" },
+        { value: "100+", label: "Very high" }
+      ]
     },
     {
       key: "FTP",
       name: "Functional Threshold Power",
-      desc: "Functional Threshold Power is the highest power you can hold for about an hour without fading. Workouts use it as the reference: a target of 100% of FTP is roughly your one-hour pace. A higher FTP means more power at the same effort."
+      desc: "The estimated maximum power (W) you can sustain for about an hour. It is the basis for the training zones and power-based training-load calculations.",
+      ...table,
+      bands: [
+        { value: "1.5–2.0 W/kg", label: "Basic hobby level" },
+        { value: "2.0–2.5 W/kg", label: "Regular rider" },
+        { value: "2.5–3.0 W/kg", label: "Good amateur" },
+        { value: "3.0–3.5 W/kg", label: "Trained amateur" }
+      ]
     },
     {
-      key: "HR zone",
+      key: "HR Zone",
       name: "Heart Rate Zone",
-      desc: "A heart rate zone is a range of heart rates, usually a percentage of your maximum heart rate. Pedala uses five zones, from easy recovery up to hard efforts. Training in a zone keeps the effort in the range that session is meant to work."
+      desc: "Heart rate zones define workout intensity relative to your maximum heart rate or lactate-threshold heart rate. They help you tell whether you are working in a recovery, endurance or intense range.",
+      ...table,
+      bands: [
+        { value: "Z1", label: "Recovery" },
+        { value: "Z2", label: "Endurance" },
+        { value: "Z3", label: "Tempo" },
+        { value: "Z4", label: "Threshold" },
+        { value: "Z5", label: "VO2max" }
+      ]
     },
     {
       key: "IF",
       name: "Intensity Factor",
-      desc: "Intensity Factor is the ratio of your normalized power for a ride to your functional threshold power (FTP). It describes how hard the effort was compared with what you could sustain for one hour: 1.00 means you rode at FTP. IF is one number for the whole session, so it tells you more about overall difficulty than about any single moment.",
-      bandTitle: "How to read IF values",
-      bandHeader: "Training load",
+      desc: "The intensity of a workout relative to FTP. It is calculated as NP / FTP. For example, 0.75 means the NP was 75% of FTP.",
+      ...table,
       bands: [
-        { lo: 0.50, hi: 0.60, label: "Very easy, recovery" },
-        { lo: 0.60, hi: 0.75, label: "Easy endurance" },
-        { lo: 0.75, hi: 0.85, label: "Moderate, tempo" },
-        { lo: 0.85, hi: 0.95, label: "Hard" },
-        { lo: 0.95, hi: 1.05, label: "Around threshold" },
-        { lo: 1.05, hi: 1.15, label: "Very intense" },
-        { lo: 1.15, hi: null, label: "Short, very intense effort" }
+        { value: "0.50–0.60", label: "Very easy" },
+        { value: "0.60–0.75", label: "Easy" },
+        { value: "0.75–0.85", label: "Moderate" },
+        { value: "0.85–0.95", label: "Hard" },
+        { value: "0.95–1.05", label: "Around threshold" },
+        { value: "1.05+", label: "Very intense" }
       ]
     },
     {
       key: "NP",
       name: "Normalized Power",
-      desc: "Normalized Power is an adjusted average power that gives more weight to hard surges than a plain average. Two rides with the same average power can have different normalized power if one of them was more variable. It is used for IF and TSS because it reflects the physiological cost of the effort."
+      desc: "Normalized power takes the power fluctuations during a ride into account. It reflects the physiological load of a workout better than plain average power.",
+      ...table,
+      bands: [
+        { value: "Relative to FTP", label: "Representative power for the workout's intensity" }
+      ]
     },
     {
       key: "TSB",
       name: "Training Stress Balance",
-      desc: "Training Stress Balance is your form: fitness (CTL) minus fatigue (ATL). A positive value means you are fresher than your recent training load, a negative one means you are carrying fatigue. It is a guide, not a verdict: how you feel matters too."
+      desc: "The difference between CTL and ATL (CTL − ATL). It estimates how fresh or tired you are right now. A positive value usually means you are fresher, a negative value means accumulated fatigue.",
+      ...table,
+      bands: [
+        { value: "Above +10", label: "Fresh, rested" },
+        { value: "0 to +10", label: "Fresh" },
+        { value: "0 to -10", label: "Slight fatigue" },
+        { value: "-10 to -30", label: "Significant fatigue" },
+        { value: "Below -30", label: "High load" }
+      ]
     },
     {
       key: "TSS",
       name: "Training Stress Score",
-      desc: "Training Stress Score estimates the training load of a ride from its duration and intensity. One hour at FTP is 100 TSS; an easier or shorter ride scores less, a harder or longer one more. It lets rides of different lengths and intensities be added up and compared."
+      desc: "The overall training-load score of a workout, taking intensity and duration into account. 100 TSS is roughly one hour of riding at FTP intensity.",
+      ...table,
+      bands: [
+        { value: "0–50", label: "Easy workout" },
+        { value: "50–100", label: "Moderate" },
+        { value: "100–150", label: "Significant" },
+        { value: "150–200", label: "High" },
+        { value: "200+", label: "Very high" }
+      ]
     },
     {
-      key: "VO2max",
-      name: "VO2max",
-      desc: "VO2max is the maximum amount of oxygen your body can take up and use per minute, usually given in millilitres per kilogram per minute. It is a broad measure of aerobic capacity: a higher value means more oxygen reaches the working muscles. It is set largely by training and genetics, and it limits how much power you can produce for several minutes."
+      key: "VO2Max",
+      name: "Maximal Oxygen Uptake",
+      desc: "Maximum oxygen uptake: the largest amount of oxygen your body can use per minute per kilogram of body weight. It is measured in ml/kg/min and is an important marker of aerobic capacity.",
+      ...table,
+      bands: [
+        { value: "30–40", label: "Average" },
+        { value: "40–50", label: "Good" },
+        { value: "50–60", label: "Very good" },
+        { value: "60+", label: "Outstanding" }
+      ]
     }
   ];
 
   const byKey = Object.fromEntries(entries.map(entry => [entry.key, entry]));
 
   const t = (s, vars) => PedalaI18n.t(s, vars);
-  const num = n => PedalaI18n.tnum(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const slug = key => key.replace(/[^A-Za-z0-9]+/g, "-");
 
   /* Build every panel at startup so each English string reaches t() during the ?i18n=keys walk.
@@ -117,7 +177,7 @@
         const table = document.createElement("table");
         table.className = "laps";
         const head = table.createTHead().insertRow();
-        for(const heading of [entry.key, t(entry.bandHeader)]){
+        for(const heading of [t(entry.valueHeader), t(entry.bandHeader)]){
           const th = document.createElement("th");
           th.textContent = heading;
           head.append(th);
@@ -125,7 +185,7 @@
         const body = table.createTBody();
         for(const band of entry.bands){
           const row = body.insertRow();
-          row.insertCell().textContent = num(band.lo) + (band.hi === null ? "+" : "\u2013" + num(band.hi));
+          row.insertCell().textContent = t(band.value);
           row.insertCell().textContent = t(band.label);
         }
         wrap.append(table);

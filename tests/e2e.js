@@ -1192,18 +1192,24 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.click('[data-view="progress"]'); await p.waitForTimeout(300);
     assert.equal(await p.locator("#glossary").isVisible(), true);
     assert.deepEqual(await p.$$eval("#glossary-list button", els => els.map(e => e.textContent.trim())),
-      ["ATL", "CTL", "FTP", "HR zone", "IF", "NP", "TSB", "TSS", "VO2max"]);
+      ["ATL", "CTL", "FTP", "HR Zone", "IF", "NP", "TSB", "TSS", "VO2Max"]);
     await p.locator("#glossary-list button", { hasText: /^IF$/ }).click();
     const panel = p.locator('#glossary-detail [role="tabpanel"]:visible');
     assert.equal(await panel.count(), 1, "one panel is visible");
     const text = await panel.textContent();
-    for(const s of ["Intensity Factor", "How to read IF values", "Training load"]) assert.ok(text.includes(s), s);
-    assert.equal(await panel.locator("table.laps tbody tr").count(), 7);
-    assert.match(await panel.locator("table.laps tbody tr").first().textContent(), /0\.50.*0\.60.*Very easy, recovery/);
+    for(const s of ["Intensity Factor", "Value table", "Value", "Interpretation"]) assert.ok(text.includes(s), s);
+    assert.equal(await panel.locator("table.laps tbody tr").count(), 6);
+    assert.match(await panel.locator("table.laps tbody tr").first().textContent(), /0\.50–0\.60.*Very easy/);
+    assert.ok(!text.includes("Very easy, recovery"), "the old seven-row label is gone");
+    await p.locator("#glossary-list button", { hasText: /^NP$/ }).click();
+    const np = p.locator('#glossary-detail [role="tabpanel"]:visible');
+    assert.equal(await np.locator("table.laps tbody tr").count(), 1);
+    assert.match(await np.textContent(), /Relative to FTP.*Representative power for the workout's intensity/);
     await p.locator("#glossary-list button", { hasText: /^FTP$/ }).click();
     const ftp = p.locator('#glossary-detail [role="tabpanel"]:visible');
     assert.equal(await ftp.count(), 1, "only one panel is visible after switching");
-    assert.match(await ftp.textContent(), /FTP/);
+    assert.equal(await ftp.locator("table.laps tbody tr").count(), 4);
+    assert.match(await ftp.textContent(), /1\.5–2\.0 W\/kg/);
     await p.context().close();
   });
 
@@ -1224,16 +1230,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
   });
 
-  await test("glossary: Hungarian labels, caveat and comma decimals", async () => {
+  await test("glossary: Hungarian labels, intro and comma decimals", async () => {
     const p = await open({ settings: { lang: "hu" }, sync: false });
     await p.click('[data-view="progress"]'); await p.waitForTimeout(300);
     await p.locator("#glossary-list button", { hasText: /^IF$/ }).click();
     const panel = p.locator('#glossary-detail [role="tabpanel"]:visible');
     const text = await panel.textContent();
-    for(const s of ["intenzitási faktor", "IF értékek értelmezése", "Terhelés jellege", "Nagyon könnyű, regeneráló", "0,50"])
+    for(const s of ["Intensity Factor", "Az edzés intenzitása az FTP-hez viszonyítva.", "Értéktáblázat", "Érték", "Értelmezés",
+      "Nagyon könnyű", "0,50–0,60", "Küszöb körüli", "Nagyon intenzív"])
       assert.ok(text.includes(s), s);
+    assert.ok(!text.includes("Nagyon könnyű, regeneráló"), "the old seven-row label is gone");
     assert.equal(await p.locator("#glossary-caveat").isVisible(), true);
-    assert.match(await p.textContent("#glossary-caveat"), /Ezek tájékoztató tartományok, nem merev határok\./);
+    assert.match(await p.textContent("#glossary-caveat"),
+      /Az alábbi értékek tájékoztató jellegűek, hobbi-kerékpárosok számára\./);
     assert.equal((await p.textContent("#glossary h2")).trim(), "Edzési rövidítések");
     await p.context().close();
   });

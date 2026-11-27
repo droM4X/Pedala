@@ -34,10 +34,11 @@ function staticKeys(html){
 
 /* A key list is the translator's source: drop the empty strings some empty attributes produce, bare
    numbers/times/symbols, and URLs that are never translated. Everything else, including proper nouns
-   and units, stays so the language file can decide. */
+   and units, stays so the language file can decide. A decimal number is kept: ranges such as
+   "0.50–0.60" are translated to the comma separator. */
 /* text nodes the static pass splits at inline markup; they are never translated */
 const NOISE = new Set(["Ped", "ala", "Pedala", "Pedala v"]);
-const useful = k => /\p{L}/u.test(k) && !/^https?:\/\//i.test(k) && !NOISE.has(k);
+const useful = k => (/\p{L}/u.test(k) || /\d[.,]\d.*[–+]/.test(k)) && !/^https?:\/\//i.test(k) && !NOISE.has(k);
 
 (async () => {
   const srv = await start(), B = srv.url;
