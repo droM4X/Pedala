@@ -23,7 +23,7 @@
       ...table,
       bands: [
         { value: "0–30", label: "Low load" },
-        { value: "30–60", label: "Moderate" },
+        { value: "30–60", label: "Moderate load" },
         { value: "60–100", label: "High" },
         { value: "100+", label: "Very high" }
       ]
@@ -108,10 +108,10 @@
       ...table,
       bands: [
         { value: "0–50", label: "Easy workout" },
-        { value: "50–100", label: "Moderate" },
+        { value: "50–100", label: "Moderate workout" },
         { value: "100–150", label: "Significant" },
-        { value: "150–200", label: "High" },
-        { value: "200+", label: "Very high" }
+        { value: "150–200", label: "High workout" },
+        { value: "200+", label: "Very high workout" }
       ]
     },
     {

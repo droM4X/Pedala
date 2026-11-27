@@ -467,6 +467,13 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
     assert.equal(G.byKey.FTP.bands.length, 4);
   });
 
+  await test("glossary: context-specific labels keep the Hungarian distinct", () => {
+    assert.deepEqual(G.byKey.ATL.bands.map(b => b.label), ["Low load", "Moderate load", "High", "Very high"]);
+    assert.deepEqual(G.byKey.CTL.bands.map(b => b.label), ["Low fitness load", "Moderate", "High", "Very high"]);
+    assert.deepEqual(G.byKey.TSS.bands.map(b => b.label),
+      ["Easy workout", "Moderate workout", "Significant", "High workout", "Very high workout"]);
+  });
+
   for(const [s, n, e] of results) console.log(`${s === "ok" ? "✓" : "✗"} ${n}${e ? "\n    " + e.message : ""}`);
   const failed = results.filter(r => r[0] !== "ok").length;
   console.log(`\n${results.length - failed} passed, ${failed} failed`);
