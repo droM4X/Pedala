@@ -12,7 +12,8 @@
 
 ## Global Constraints
 
-- Node `>=20` (`package.json` engines); image base `node:22-alpine`. Install with `npm ci --omit=dev` from `package-lock.json` (lockfileVersion 3).
+- Node `>=20` (`package.json` engines); image base `node:22-alpine` (multi-arch, including arm64). Install with `npm ci --omit=dev` from `package-lock.json` (lockfileVersion 3); the only runtime dependency is pure JavaScript, so no native compilation is needed on a Raspberry Pi.
+- The image must run on arm64 (Raspberry Pi). The owner has no Docker on this machine and does not want it; build and image verification happen on the Pi (or via `docker buildx build --platform linux/arm64` elsewhere).
 - Container listens on `PORT` (default `8765`), binds `0.0.0.0`, serves plain HTTP. TLS is terminated by the host reverse proxy, never inside the image.
 - Login logic is **imported** from `middleware.js`, never copied. Its cookies are `Secure`, so HTTPS at the proxy is mandatory. Vercel routing and `middleware.js` must not change.
 - An env key present for YouTube, OpenRouter or intervals.icu (Docker **or** Vercel) is primary: the matching Settings input is hidden/disabled, shows no value, and only a "set at system level" status is visible. No env key value may be sent to the browser. With no env key, keep today's behavior: visible input, value stored on the device.

@@ -25,4 +25,11 @@ assert.doesNotMatch(compose, /privileged|devices:/);
 assert.match(pkg.scripts["test:docker"], /tests\/docker-server\.js/);
 assert.match(pkg.scripts["test:docker"], /tests\/docker-files\.js/);
 
+const doc = read("docs/docker.md"), readme = read("README.md");
+for(const token of ["docker build -t pedala .", "docker compose up -d", "PEDALA_PASSWORD",
+  "reverse_proxy 127.0.0.1:8765", "https://", "Chrome", "#enable-web-bluetooth-new-permissions-backend",
+  "/gear.html", "/__remote", "linux/arm64"])
+  assert.ok(doc.includes(token), `docs/docker.md: ${token}`);
+assert.match(readme, /docs\/docker\.md/);
+
 console.log("docker packaging: ok");

@@ -26,7 +26,8 @@ Ship a self-hostable Docker image of Pedala for a home server, while the existin
 
 - Web Bluetooth lives in the browser (`navigator.bluetooth` calls in `index.html`). The container only serves bytes. What is required is a **secure context** on the client: HTTPS or localhost. The session cookies in `middleware.js` are `Secure`, so they also need HTTPS.
 - `middleware.js` is ESM (`export default`) and uses Web Crypto/`Request`/`Response`; the `api/*.js` functions and `lib/*.js` are CommonJS with a Node-style `(req, res)` interface. The production server has to bridge the two.
-- Node >= 20 (`package.json` engines). Only runtime dependency is `@vercel/blob` (`package-lock.json` v3).
+- Node >= 20 (`package.json` engines). Only runtime dependency is `@vercel/blob` (`package-lock.json` v3), pure JavaScript, so the image can run on arm64 as well as amd64.
+- The image must run on **arm64 (Raspberry Pi)**. `node:22-alpine` publishes an arm64 variant; build natively on the Pi or use `docker buildx build --platform linux/arm64`. There is no Docker on the development machine and the owner does not want one, so image verification happens on the Pi.
 - Decided with the owner: the browser runs on a **separate device** (phone/tablet/PC) on the network, and **HTTPS is terminated by an existing reverse proxy on the host**. The container serves plain HTTP on port 8765 and binds `0.0.0.0` so the proxy can reach it.
 
 ## Approaches considered
