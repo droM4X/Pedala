@@ -746,11 +746,39 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     srv.setEnv({ OPENROUTER_API_KEY: "sk-server" }); srv.setOpenRouter({ reset: true }); srv.openrouter.length = 0;
     const p = await open({ settings: { ftp: 160, maxHr: 185, weight: 100, coachMode: "off" } });
     try{
-      await p.click('[data-view="settings"]'); await p.fill("#coach-key", "sk-device"); await p.click("#btn-coach-key"); await p.waitForTimeout(600);
+      await p.click('[data-view="settings"]');
+      await p.evaluate(() => { settings.orKey = "sk-device"; store.set("settings", settings); });
       await p.evaluate(() => coachAsk("ride:r-syskey", { ride: { id: "r-syskey", name: "System key ride", start: new Date().toISOString(), m: { duration: 900 } } }, "System key ride", Date.now()));
       await p.waitForFunction(() => coachNotes()["ride:r-syskey"]?.text, null, { timeout: 10000 });
       assert.equal(srv.openrouterAuth.at(-1), "Bearer sk-server", "the system key is the one OpenRouter sees");
     } finally{ srv.setEnv({ OPENROUTER_API_KEY: null }); await p.context().close(); }
+  });
+
+  await test("settings hide key inputs when system keys are set", async () => {
+    srv.setEnv({ YOUTUBE_API_KEY: "AIzaSERVER", OPENROUTER_API_KEY: "sk-server", INTERVALS_API_KEY: "server-icu" });
+    const p = await open({ settings: { ftp: 160, maxHr: 185, weight: 100 } });
+    try{
+      await p.waitForFunction(() => ytServer === true && coachServer === true && icuServer === true, null, { timeout: 5000 });
+      await p.click('[data-view="settings"]'); await p.waitForTimeout(300);
+      for(const sel of ["#yt-key", "#coach-key", "#icu-key", "#btn-coach-key", "#btn-icu"])
+        assert.equal(await p.locator(sel).isHidden(), true, sel);
+      for(const sel of ["#yt-status", "#coach-status", "#icu-status"])
+        assert.match(await p.textContent(sel), /system level/i, sel);
+      const html = await p.content();
+      for(const value of ["AIzaSERVER", "sk-server", "server-icu"]) assert.doesNotMatch(html, new RegExp(value));
+    } finally{ srv.setEnv({ YOUTUBE_API_KEY: null, OPENROUTER_API_KEY: null, INTERVALS_API_KEY: null }); await p.context().close(); }
+  });
+
+  await test("settings show inputs when no system key is set", async () => {
+    srv.setEnv({ YOUTUBE_API_KEY: null, OPENROUTER_API_KEY: null, INTERVALS_API_KEY: null });
+    const p = await open({ settings: { ftp: 160, maxHr: 185, weight: 100 } });
+    try{
+      await p.waitForFunction(() => ytServer === false && coachServer === false && icuServer === false, null, { timeout: 5000 });
+      await p.click('[data-view="settings"]'); await p.waitForTimeout(300);
+      for(const sel of ["#yt-key", "#coach-key", "#icu-key", "#btn-coach-key", "#btn-icu"])
+        assert.equal(await p.locator(sel).isVisible(), true, sel);
+      await p.fill("#yt-key", "AIzaLOCAL"); assert.equal(await p.inputValue("#yt-key"), "AIzaLOCAL");
+    } finally{ await p.context().close(); }
   });
 
   await test("coach: without a key on the device or on Vercel the coach and the picker say so", async () => {
@@ -818,14 +846,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
   });
   await test("coach: saving a new key restarts an in-flight model load and the old answer cannot overwrite it", async () => {
-    srv.setEnv({ OPENROUTER_API_KEY: "sk-stale-server" });
+    srv.setEnv({ OPENROUTER_API_KEY: null });
     const model = id => ({ id, name: id.toUpperCase(), context_length: 1000, pricing: { prompt: "0.000001", completion: "0.000002" },
       supported_parameters: ["max_tokens"], endpoints: ["/api/v1/chat/completions"], architecture: { output_modalities: ["text"] } });
     srv.setOpenRouter({ reset: true, models: [model("old/key")], delay: 800 });
-    const p = await open({ settings: { coachMode: "off" }, sync: false });
-    await p.click('[data-view="settings"]'); await p.waitForTimeout(100);   // the server key's slow load is now in flight
+    const p = await open({ settings: { orKey: "sk-old-device", coachMode: "off" }, sync: false });
+    await p.click('[data-view="settings"]'); await p.waitForTimeout(100);   // the first key's slow load is now in flight
     srv.setOpenRouter({ models: [model("new/key")], delay: 100 });
-    await p.fill("#coach-key", "sk-stale-device"); await p.click("#btn-coach-key");
+    await p.fill("#coach-key", "sk-new-device"); await p.click("#btn-coach-key");
     await p.waitForFunction(() => [...document.querySelectorAll("#coach-model option")].some(o => o.value === "new/key"), null, { timeout: 5000 });
     await p.waitForTimeout(1000);   // the older response has arrived by now
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("#coach-model option")].map(o => o.value).filter(Boolean)), ["new/key"],
@@ -858,15 +886,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   });
 
   await test("coach: a refusal pauses the automatic comments until the key is saved again, and a tiny cost shows four decimals", async () => {
-    srv.setEnv({ OPENROUTER_API_KEY: "sk-test" }); srv.setOpenRouter({ reset: true, cost: 0.0004 }); srv.openrouter.length = 0;
-    const p = await open({ settings: { coachMode: "each", coachModel: "deepseek/deepseek-v4.1-flash-1017" } });
+    srv.setEnv({ OPENROUTER_API_KEY: null }); srv.setOpenRouter({ reset: true, cost: 0.0004 }); srv.openrouter.length = 0;
+    const p = await open({ settings: { orKey: "sk-device", coachMode: "each", coachModel: "deepseek/deepseek-v4.1-flash-1017" } });
     await p.click('[data-view="settings"]'); await p.waitForTimeout(600);
     srv.setOpenRouter({ fail: 403 });
     await p.evaluate(() => coachAsk("ride:r-pause", { ride: { id: "r-pause", name: "P", start: new Date().toISOString(), m: { duration: 900 } } }, "P", Date.now()).catch(() => {}));
     assert.equal(await p.evaluate(() => store.get("coachPauseWhy")), "settings");
     assert.equal(await p.evaluate(() => coachOn()), false, "automatic comments stop");
     srv.setOpenRouter({ fail: null, cost: 0.0004 }); srv.openrouter.length = 0;
-    await p.fill("#coach-key", "sk-device"); await p.click("#btn-coach-key"); await p.waitForTimeout(600);
+    await p.click("#btn-coach-key"); await p.waitForTimeout(600);
     assert.equal(await p.evaluate(() => store.get("coachPauseWhy")), null, "saving the key clears the pause");
     await p.evaluate(() => coachAsk("ride:r-cost", { ride: { id: "r-cost", name: "C", start: new Date().toISOString(), m: { duration: 900 } } }, "C", Date.now()));
     await p.click('[data-view="progress"]'); await p.waitForTimeout(400);

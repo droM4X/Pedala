@@ -620,7 +620,8 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
         <label class="full">Auto-pause<select name="pauseOn"><option value="off">Do not stop</option><option value="cadence">When I stop pedalling</option><option value="speed">When speed below 3 km/h</option></select></label>
         <p class="full note" style="margin:-4px 0 4px">The ride and the video stop when you have stopped. On the speed setting the bike coasts first, so it takes a while before the video pauses — quick uphill, never on a descent. A start or a resume gives you a moment to get going. Your own pause and Finish are not affected.</p>
         <label class="full check"><input name="pauseVideo" type="checkbox"> Pause the video when I pause the workout</label>
-        <label class="full">YouTube API key (only if it is not set on Vercel)<input name="ytKey" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+        <label class="full" id="yt-key-label">YouTube API key (only if it is not set at system level)<input id="yt-key" name="ytKey" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+        <p class="full note" id="yt-status"></p>
         <p class="full note" style="margin:-4px 0 4px" data-i18n="It's free: at console.cloud.google.com create a project, enable <b>YouTube Data API v3</b> and create an API key under Credentials. The daily quota covers about 100 searches. Without a key you can still paste a link.">It's free: at console.cloud.google.com create a project, enable <b>YouTube Data API v3</b> and create an API key under Credentials. The daily quota covers about 100 searches. Without a key you can still paste a link.</p>
       </form>
       <h2 class="section-title">Heart Rate Strap (HR)</h2>
@@ -640,7 +641,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
       <p class="note" id="icu-status"></p>
       <label class="check note" style="display:flex"><input type="checkbox" id="icu-auto"> Send every saved ride to intervals.icu automatically</label>
       <h2 class="section-title">Virtual coach</h2>
-      <p class="note">After every session the coach writes a short comment in the language you chose for the interface: on rides from Pedala and on everything else that reaches intervals.icu, such as runs and swims from a watch. Comments are under Progress and in the ride report. It works through OpenRouter with the key you add below (or OPENROUTER_API_KEY on Vercel), and only with the models that key may use.</p>
+      <p class="note">After every session the coach writes a short comment in the language you chose for the interface: on rides from Pedala and on everything else that reaches intervals.icu, such as runs and swims from a watch. Comments are under Progress and in the ride report. It works through OpenRouter with the key you add below (or OPENROUTER_API_KEY at system level), and only with the models that key may use.</p>
       <label class="note" style="display:block;max-width:520px">OpenRouter API key (kept on this device)
         <input id="coach-key" type="text" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…" style="display:block;width:100%;margin-top:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit">
       </label>
@@ -1527,7 +1528,7 @@ async function cached(key, maxAge, fn){
   store.set("ytCache", c2); return data;
 }
 const ytChannels = () => store.get("ytChannels", []), ytPlaylists = () => store.get("ytPlaylists", []);
-const feedErr = e => String(e.message) === "noKey" ? PedalaI18n.t("Channels and picks need a YouTube key on Vercel (YOUTUBE_API_KEY).") : PedalaI18n.t("Not loaded: {error}", { error: String(e.message).replace(/[<>]/g, "") });
+const feedErr = e => String(e.message) === "noKey" ? PedalaI18n.t("Channels and picks need a YouTube key at system level (YOUTUBE_API_KEY).") : PedalaI18n.t("Not loaded: {error}", { error: String(e.message).replace(/[<>]/g, "") });
 function feedSection(title, id){ return `<div class="vsect">${title}</div><div class="vgrid" id="${id}"></div>`; }
 function fillGrid(id, items, empty){
   const g = $("#" + id); if(!g) return; g.innerHTML = "";
@@ -1584,7 +1585,7 @@ async function ytSearch(q, long, music = false){
     r = await fetch(u); j = await r.json().catch(() => ({})); }catch{}     // offline, or opened without Vercel
   if(r?.ok) return j.items;
   if(r && r.status !== 501 && r.status !== 404) throw new Error(j.error || String(r.status));
-  const key = settings.ytKey; if(!key) throw new Error(r ? "noKey" : "Failed to fetch");
+  const key = ytServer ? "" : settings.ytKey; if(!key) throw new Error(r ? "noKey" : "Failed to fetch");
   const u = new URL("https://www.googleapis.com/youtube/v3/search");
   Object.entries({ part: "snippet", type: "video", maxResults: 24, videoEmbeddable: "true", q, key }).forEach(([k, v]) => u.searchParams.set(k, v));
   if(long) u.searchParams.set("videoDuration", "long");
@@ -1608,7 +1609,7 @@ async function searchVideos(q, label){
     list.forEach(v => $("#vid-results").append(vidCard(v)));
   }catch(e){
     const why = String(e.message);
-    vidMsg(why === "noKey" ? PedalaI18n.tHtml("Searching needs a free YouTube API key. Add it on Vercel as <b>YOUTUBE_API_KEY</b> or enter it in <b>Settings</b>. Until then you can paste a video link.")
+    vidMsg(why === "noKey" ? PedalaI18n.tHtml("Searching needs a free YouTube API key. Add it at system level as <b>YOUTUBE_API_KEY</b> or enter it in <b>Settings</b>. Until then you can paste a video link.")
       : why.includes("quota") ? PedalaI18n.tHtml("Today's search quota is used up. It resets at midnight Pacific time; until then you can paste a link.")
       : /referer|referrer/i.test(why) ? PedalaI18n.tHtml("Google refuses the key because it is restricted to websites. In Google Cloud Console set this key to <b>Application restrictions: None</b> and keep API restrictions on YouTube Data API v3.")
       : why.includes("keyInvalid") || why.includes("API key") ? PedalaI18n.tHtml("YouTube does not accept the API key. Check it and that YouTube Data API v3 is enabled.")
@@ -1659,7 +1660,7 @@ async function searchMusic(q){
     const list = (await ytSearch(q, false, true)).map(v => ({ ...v, title: unesc(v.title), channel: unesc(v.channel) }));
     musMsg(list.length ? "" : PedalaI18n.t("Nothing found. Try another search."));
     list.slice(0, 12).forEach(v => $("#mus-results").append(vidCard(v, () => pickMusic(v))));
-  }catch(e){ musMsg(e.message === "noKey" ? PedalaI18n.t("Searching needs a YouTube API key (YOUTUBE_API_KEY on Vercel). A YouTube Music link works without one.") : PedalaI18n.t("Search failed: {error}", { error: String(e.message).replace(/[<>]/g, "") })); }
+  }catch(e){ musMsg(e.message === "noKey" ? PedalaI18n.t("Searching needs a YouTube API key (YOUTUBE_API_KEY at system level). A YouTube Music link works without one.") : PedalaI18n.t("Search failed: {error}", { error: String(e.message).replace(/[<>]/g, "") })); }
 }
 async function musicFromLink(text){
   const ref = musicRef(text); if(!ref){ toast(PedalaI18n.t("That doesn't look like a YouTube Music or YouTube link")); return; }
@@ -2094,7 +2095,8 @@ $("#backup-file").onchange = async e => { const f = e.target.files[0]; e.target.
    Each ride queued for upload carries ride.icu = { status: "pending" | "done" | "error", activityId, error };
    pending rides are retried on load, when the tablet comes back online and after every save. */
 const icuKey = () => (settings.icuKey || "").trim();
-let icuServer = false;                                   // INTERVALS_API_KEY is set on Vercel
+let icuServer = false;                                   // INTERVALS_API_KEY is set at system level
+let ytServer = false;                                    // YOUTUBE_API_KEY is set at system level
 const icuOn = () => !!icuKey() || icuServer;
 async function icuCall(body){
   const r = await fetch("/api/intervals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, key: icuKey() }) });
@@ -2149,9 +2151,10 @@ function icuButton(r){
 const renderHistoryIfOpen = () => { if($("#view-history").classList.contains("active")) renderHistory(); };
 function renderIcu(){
   const k = icuKey(), who = store.get("icuAthlete", null);
-  $("#icu-key").value = k;
-  $("#icu-status").textContent = !k && icuServer && who == null ? PedalaI18n.t("The key is set on Vercel (INTERVALS_API_KEY). Click Save and check to test it.")
-    : !k && !icuServer ? PedalaI18n.t("Not connected.") : who != null ? PedalaI18n.t("Connected{who}. When the tablet is offline, rides wait and are sent once it is back online.", { who: who ? ": " + who : "" })
+  $("#icu-key").closest(".field").hidden = !!icuServer;
+  $("#icu-key").value = icuServer ? "" : k;
+  $("#icu-status").textContent = icuServer ? PedalaI18n.t("The key is set at system level (INTERVALS_API_KEY).")
+    : !k ? PedalaI18n.t("Not connected.") : who != null ? PedalaI18n.t("Connected{who}. When the tablet is offline, rides wait and are sent once it is back online.", { who: who ? ": " + who : "" })
     : PedalaI18n.t("The key is entered but not checked yet.");
   $("#icu-auto").checked = settings.icuAuto !== false;
   $("#hr-on").checked = !!settings.hrOn;
@@ -2176,9 +2179,9 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
    After every training session the coach writes a short comment: rides saved in Pedala right after saving, and every
    other activity that reaches intervals.icu (runs and swims from a watch…) when the app opens. Comments are kept in
    store "coach" (shared between devices) as { "ride:<id>" | "icu:<id>": { text | error | pending, at, title, date } }. */
-let coachServer = false;                                   // OPENROUTER_API_KEY is set on Vercel
+let coachServer = false;                                   // OPENROUTER_API_KEY is set at system level
 let coachModels = [], coachModelsLoaded = false, coachModelsNote = "", coachModelsFp = "", coachLoadSeq = 0;
-const coachKey = () => (settings.orKey || "").trim();      // the key pasted in Settings, kept on this device only
+const coachKey = () => coachServer ? "" : (settings.orKey || "").trim();   // a system key wins; the device key is ignored while it is set
 const coachModel = () => settings.coachModel || "";
 const coachCaps = () => coachModels.find(m => m.id === coachModel())?.caps || null;
 const coachEnabled = () => {
@@ -2452,15 +2455,16 @@ async function renderCoachViews(){
 function fillCoach(){
   const st = $("#coach-status"); if(!st) return;
   const on = coachKey() ? PedalaI18n.tHtml("The coach is on (key on this device). Other activities also need an intervals.icu key.")
-    : PedalaI18n.tHtml("The coach is on (OPENROUTER_API_KEY is set on Vercel). Other activities also need an intervals.icu key.");
+    : PedalaI18n.tHtml("The coach is on (OPENROUTER_API_KEY is set at system level). Other activities also need an intervals.icu key.");
   const off = coachKey() || coachServer ? PedalaI18n.tHtml("The coach is off. Choose a model in Settings that this key allows.")
-    : PedalaI18n.tHtml("The coach is off. Add an OpenRouter API key in Settings (or OPENROUTER_API_KEY on Vercel).");
+    : PedalaI18n.tHtml("The coach is off. Add an OpenRouter API key in Settings (or OPENROUTER_API_KEY at system level).");
   const base = coachEnabled() ? on : off;
   const paused = store.get("coachPauseWhy") === "settings" ? PedalaI18n.tHtml("The coach is paused: OpenRouter refused the request. Check the key and the model.")
     : Date.now() <= store.get("coachPause", 0) ? PedalaI18n.tHtml("The coach is paused: the OpenRouter account has no credit.") : "";
   st.innerHTML = (paused || base) + (coachModel() && coachEnabled() ? `<br>` + PedalaI18n.tHtml("Model: {model}", { model: esc(coachModel()) }) : "");
   $("#coach-mode").value = coachMode();
-  if(document.activeElement !== $("#coach-key")) $("#coach-key").value = settings.orKey || "";
+  $("#coach-key").closest("label").hidden = !!coachServer; $("#btn-coach-key").hidden = !!coachServer;
+  if(document.activeElement !== $("#coach-key")) $("#coach-key").value = coachServer ? "" : (settings.orKey || "");
   if(document.activeElement !== $("#coach-about")) $("#coach-about").value = settings.coachAbout || "";
   renderCoachModels();
 }
@@ -3086,7 +3090,7 @@ function fillLanguages(){
   sel.replaceChildren(...opts.map(o => new Option(o.label, o.value)));
   sel.value = saved;
 }
-function fillSettings(){ const f = $("#settings-form"); f.ftp.value = settings.ftp; f.weight.value = settings.weight; f.beep.checked = settings.beep; f.lapKm.value = lapKm(); f.pauseVideo.checked = settings.pauseVideo; f.pauseOn.value = pauseMode(); f.ytKey.value = settings.ytKey || ""; f.chainring.value = settings.chainring; f.cog.value = settings.cog; f.maxHr.value = settings.maxHr; f.voice.checked = settings.voice; fillLanguages(); fillVoices(); fillCoach(); }
+function fillSettings(){ const f = $("#settings-form"); f.ftp.value = settings.ftp; f.weight.value = settings.weight; f.beep.checked = settings.beep; f.lapKm.value = lapKm(); f.pauseVideo.checked = settings.pauseVideo; f.pauseOn.value = pauseMode(); $("#yt-key-label").hidden = !!ytServer; $("#yt-status").textContent = ytServer ? PedalaI18n.t("YouTube API key is set at system level (YOUTUBE_API_KEY).") : ""; f.ytKey.value = ytServer ? "" : (settings.ytKey || ""); f.chainring.value = settings.chainring; f.cog.value = settings.cog; f.maxHr.value = settings.maxHr; f.voice.checked = settings.voice; fillLanguages(); fillVoices(); fillCoach(); }
 $("#app-version").textContent = APP_VERSION;
 $("#settings-form").addEventListener("input", e => { const f = e.currentTarget;
   if(e.target.name === "lang"){
@@ -3096,7 +3100,7 @@ $("#settings-form").addEventListener("input", e => { const f = e.currentTarget;
     settings.lang = next; store.set("settings", settings); location.reload(); return;
   }
   const ftp = +f.ftp.value, wt = +f.weight.value; if(ftp >= 80 && ftp <= 600) settings.ftp = ftp; if(wt >= 30 && wt <= 200) settings.weight = wt;
-  settings.beep = f.beep.checked; const lk = +f.lapKm.value; if(lk >= 1 && lk <= 50) settings.lapKm = lk; settings.pauseVideo = f.pauseVideo.checked; settings.pauseOn = f.pauseOn.value; settings.ytKey = f.ytKey.value.trim();
+  settings.beep = f.beep.checked; const lk = +f.lapKm.value; if(lk >= 1 && lk <= 50) settings.lapKm = lk; settings.pauseVideo = f.pauseVideo.checked; settings.pauseOn = f.pauseOn.value; if(!ytServer) settings.ytKey = f.ytKey.value.trim();
   const cr = +f.chainring.value, cg = +f.cog.value; if(cr >= 20 && cr <= 60) settings.chainring = cr; if(cg >= 10 && cg <= 30) settings.cog = cg;
   const mh = +f.maxHr.value; if(mh >= 120 && mh <= 230) settings.maxHr = mh; settings.voice = f.voice.checked; settings.voiceName = f.voiceName.value; voice = null;
   if(e.target.name === "voiceName") fillVoices();
@@ -3464,6 +3468,8 @@ function runInit(){
     .finally(() => { fillCoach(); if($("#view-progress").classList.contains("active")) renderCoachBox(); setTimeout(() => { coachCheck(); coachWeek().catch(() => {}); }, 4000); });
   fetch("/api/intervals").then(r => r.ok ? r.json() : {}).then(j => { icuServer = !!j.serverKey; }).catch(() => {})
     .finally(() => { syncIcu(); renderHistoryIfOpen(); if($("#view-settings").classList.contains("active")) renderIcu(); planIcuTick(); });
+  fetch("/api/youtube").then(r => r.ok ? r.json() : {}).then(j => { ytServer = !!j.serverKey; }).catch(() => {})
+    .finally(() => { if($("#view-settings").classList.contains("active")) fillSettings(); });
   document.documentElement.dataset.i18n = "ready";
 }
 PedalaI18n.init(settings.lang).then(runInit, runInit);
