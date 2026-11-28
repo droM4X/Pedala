@@ -53,7 +53,8 @@ Ship a self-hostable Docker image of Pedala for a home server, while the existin
    - `api/coach.js` / `api/models.js`: swap key precedence to `process.env.OPENROUTER_API_KEY || b.orKey` so the env key wins even when a device key is stored.
    - `index.html`: add `ytServer` from the new endpoint; when any of the three server keys is present, hide/disable that key's input (and Save button), leave the field empty, and show a "set at system level" status. When `coachServer`/`ytServer` is true, stop sending or using the stored device key. Rename the Vercel-specific status strings to neutral "at system level" wording.
    - `lang/hu.js` translations follow the renamed English keys; regenerate `lang/keys.json` and run `npm run i18n:check`.
-7. **Verification** — `npm test` plus the new env tests pass; build the image; run with `PEDALA_PASSWORD` set; check that `/` redirects to `/__login`, login works, `/api/sync` responds, `/__remote/events` establishes an SSE stream, and the Vercel routing and login files have no diff.
+7. **GitHub Actions / GHCR** — a workflow builds the multi-arch image (amd64 + arm64 with QEMU/Buildx) and pushes it to GHCR **only when a release is published** (no build on ordinary pushes). The image name is lowercased because the repository is `droM4X/Pedala` and GHCR requires lowercase. Tags: `latest` and the release tag. The docs tell Pi users to `docker pull ghcr.io/drom4x/pedala:latest`; local build stays the fallback.
+8. **Verification** — `npm test` plus the new env tests pass; build the image; run with `PEDALA_PASSWORD` set; check that `/` redirects to `/__login`, login works, `/api/sync` responds, `/__remote/events` establishes an SSE stream, and the Vercel routing and login files have no diff.
 
 ## Left to the builder
 

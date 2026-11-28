@@ -393,6 +393,53 @@ git commit -m "feat(keys): hide key inputs when a system-level key is set"
 
 ---
 
+### Task 8: GitHub Actions build and GHCR publish
+
+**Files:**
+- Create: `.github/workflows/docker-image.yml`
+- Modify: `tests/docker-files.js` (workflow assertions)
+- Modify: `docs/docker.md` (pull from GHCR)
+- Modify: `docs/superpowers/specs/2026-11-28-docker-deployment-design.md`, this plan (record the new requirement)
+
+**Interfaces:**
+- Consumes: `Dockerfile` from Task 4; the arm64 requirement from Task 5.
+- Produces: a workflow that pushes a multi-arch image to GHCR only when a release is published.
+
+- [ ] **Step 1: Write the failing test**
+
+Add to `tests/docker-files.js` (read through a helper that does not throw on a missing file):
+
+- The workflow exists and contains `release:`, `published`, `docker/setup-qemu-action@v3`, `docker/setup-buildx-action@v3`, `docker/login-action@v3`, `docker/build-push-action@v6`, `registry: ghcr.io`, `secrets.GITHUB_TOKEN`, `packages: write`, `platforms: linux/amd64,linux/arm64`, `push: true`, and an image tag containing `ghcr.io/` and `IMAGE_NAME`.
+- The workflow lowercases `${{ github.repository }}` before using it as the image name (GHCR requires lowercase; the repository is `droM4X/Pedala`).
+- The workflow does **not** trigger on ordinary pushes: no `branches: [main]` push trigger and no `workflow_dispatch`.
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+Run: `npm run test:docker`
+Expected: FAIL — the workflow file is missing.
+
+- [ ] **Step 3: Create the workflow**
+
+`.github/workflows/docker-image.yml`: trigger only on `release: types: [published]`; permissions `contents: read`, `packages: write`; job on `ubuntu-latest` with `actions/checkout@v4`, QEMU, Buildx, login to `ghcr.io` with `${{ github.actor }}` / `${{ secrets.GITHUB_TOKEN }}`, a step that writes the lowercased repository into `IMAGE_NAME` in `$GITHUB_ENV`, and `docker/build-push-action@v6` with `context: .`, `platforms: linux/amd64,linux/arm64`, `push: true`, tags `ghcr.io/${{ env.IMAGE_NAME }}:latest` and `ghcr.io/${{ env.IMAGE_NAME }}:${{ github.event.release.tag_name }}`.
+
+- [ ] **Step 4: Document the image source**
+
+Add a line to `docs/docker.md`: images are built by GitHub Actions when a release is published and published to `ghcr.io/<owner>/<repo>:latest`, so on the Pi you can `docker pull ghcr.io/drom4x/pedala:latest` instead of building locally. Keep the local build instructions as the fallback.
+
+- [ ] **Step 5: Run the tests to verify they pass**
+
+Run: `npm run test:docker`
+Expected: all tests PASS.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add .github/workflows/docker-image.yml tests/docker-files.js docs/docker.md docs/superpowers/plans/2026-11-28-docker-deployment.md docs/superpowers/specs/2026-11-28-docker-deployment-design.md
+git commit -m "ci: build multi-arch Docker image on release and publish to GHCR"
+```
+
+---
+
 ## Final verification
 
 ```bash

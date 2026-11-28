@@ -32,4 +32,14 @@ for(const token of ["docker build -t pedala .", "docker compose up -d", "PEDALA_
   assert.ok(doc.includes(token), `docs/docker.md: ${token}`);
 assert.match(readme, /docs\/docker\.md/);
 
+const workflowPath = path.join(ROOT, ".github/workflows/docker-image.yml");
+const workflow = fs.existsSync(workflowPath) ? fs.readFileSync(workflowPath, "utf8") : "";
+for(const token of ["release:", "published", "docker/setup-qemu-action@v3", "docker/setup-buildx-action@v3",
+  "docker/login-action@v3", "docker/build-push-action@v6", "registry: ghcr.io", "secrets.GITHUB_TOKEN",
+  "packages: write", "platforms: linux/amd64,linux/arm64", "push: true", "ghcr.io/", "IMAGE_NAME"])
+  assert.ok(workflow.includes(token), `workflow: ${token}`);
+assert.ok(workflow.includes("${{ github.repository }}"), "workflow lowercases the repository name");
+assert.ok(workflow.includes("[:upper:]") && workflow.includes("[:lower:]"), "workflow lowercases GHCR image name");
+assert.doesNotMatch(workflow, /workflow_dispatch|branches:\s*\[main\]/);
+
 console.log("docker packaging: ok");

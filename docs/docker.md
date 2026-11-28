@@ -15,6 +15,11 @@ docker compose up -d
 Open `https://<your-host>/` in Chrome and log in. To run without Docker, use `npm start` (port 8765
 by default, override with `PORT`).
 
+The official image is built by GitHub Actions when a release is published and pushed to GHCR, for
+both amd64 and arm64. On the Raspberry Pi you can skip building and just
+`docker pull ghcr.io/drom4x/pedala:latest` (or use the release tag, e.g. `:v0.5.0`). Building locally
+with the commands above stays the fallback.
+
 ## Environment
 
 The variables are the same as on Vercel. Compose reads them from your shell; none of them are baked
