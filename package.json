@@ -11,7 +11,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jspisi88/Pedala"
+    "url": "https://github.com/droM4X/Pedala"
   },
   "scripts": {
     "test": "node --no-warnings tests/i18n.js && node --no-warnings tests/unit.js && node tests/e2e.js",
