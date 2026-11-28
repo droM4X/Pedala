@@ -42,6 +42,8 @@ for(const token of ["release:", "published", "docker/setup-qemu-action@v3", "doc
   assert.ok(workflow.includes(token), `workflow: ${token}`);
 assert.ok(workflow.includes("${{ github.repository }}"), "workflow lowercases the repository name");
 assert.ok(workflow.includes("[:upper:]") && workflow.includes("[:lower:]"), "workflow lowercases GHCR image name");
-assert.doesNotMatch(workflow, /workflow_dispatch|branches:\s*\[main\]/);
+assert.doesNotMatch(workflow, /branches:\s*\[main\]/);
+for(const token of ["workflow_dispatch", "github.event_name", "sha-", "GITHUB_OUTPUT"])
+  assert.ok(workflow.includes(token), `manual dispatch: ${token}`);
 
 console.log("docker packaging: ok");

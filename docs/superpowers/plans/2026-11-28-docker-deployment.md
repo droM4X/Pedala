@@ -451,6 +451,22 @@ git commit -m "ci: build multi-arch Docker image on release and publish to GHCR"
 - [ ] **Step 4: Run `npm run test:docker`** — expected PASS.
 - [ ] **Step 5: Commit** — `git commit -m "chore(docker): add compose healthcheck"`
 
+### Task 10: Manual GitHub build with hash-only tag
+
+**Files:** `.github/workflows/docker-image.yml`, `tests/docker-files.js`, `docs/docker.md`
+
+- [ ] **Step 1 (RED):** assert the workflow contains `workflow_dispatch`, `github.event_name`, `sha-` and a conditional tag step; `npm run test:docker` must fail.
+- [ ] **Step 2 (GREEN):** add `workflow_dispatch:` to `on:`; a "Choose tags" step writes `:latest` + release tag to GITHUB_OUTPUT only when `github.event_name == 'release'`, otherwise `sha-<github.sha>`; `build-push-action` uses those tags. Document that a manual run never moves `:latest`.
+- [ ] **Step 3:** `npm run test:docker` passes; commit `ci: manual image build tagged by commit hash`.
+
+### Task 11: Coach cost in cents
+
+**Files:** `index.html`, `tests/e2e.js`
+
+- [ ] **Step 1 (RED):** change the tiny-cost assertion to `≈ 0.04 cent`; `npm test` must fail.
+- [ ] **Step 2 (GREEN):** `usdTag` prints `≈ ${numFixed(usd * 100, 2)} cent`; the monthly total passes the same cent-formatted amount. No other cost format changes.
+- [ ] **Step 3:** `npm test` passes; commit `fix(coach): show tiny costs in cents`.
+
 ---
 
 ## Final verification
