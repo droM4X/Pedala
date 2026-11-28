@@ -16,6 +16,7 @@
   "scripts": {
     "test": "node --no-warnings tests/i18n.js && node --no-warnings tests/unit.js && node tests/e2e.js",
     "test:unit": "node --no-warnings tests/unit.js",
+    "test:docker": "node tests/docker-server.js",
     "langs": "node scripts/langs.js",
     "i18n:keys": "node scripts/i18n-keys.js",
     "i18n:check": "node scripts/i18n-check.js",
