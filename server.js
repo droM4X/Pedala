@@ -48,7 +48,10 @@ function createServer({ root = ROOT, mw } = {}){
     const apiName = pathname.match(/^\/api\/(\w+)/)?.[1];
     if(apiName){
       if(!API[apiName]){ res.statusCode = 404; return res.end("not found"); }
-      req.body = (req.headers["content-type"] || "").includes("json") && raw ? JSON.parse(raw) : raw;
+      if((req.headers["content-type"] || "").includes("json") && raw){
+        try{ req.body = JSON.parse(raw); }
+        catch{ res.statusCode = 400; return res.json({ error: "Invalid JSON" }); }
+      }else req.body = raw;
       return API[apiName](req, res);
     }
 

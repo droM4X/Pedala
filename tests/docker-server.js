@@ -109,6 +109,13 @@ await test("docker server: profile from cookie reaches api", () => withServer(as
   }
 }));
 
+await test("docker server: malformed JSON returns 400 and keeps serving", () => withServer(async base => {
+  const cookie = await login(base);
+  const r = await fetch(base + "/api/sync", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{" });
+  assert.equal(r.status, 400); assert.deepEqual(await r.json(), { error: "Invalid JSON" });
+  assert.equal((await fetch(base + "/manifest.webmanifest")).status, 200);
+}));
+
 await test("docker server: api youtube reports system key status", () => withServer(async base => {
   const saved = process.env.YOUTUBE_API_KEY;
   try{

@@ -13,7 +13,7 @@ docker compose up -d
 ```
 
 Open `https://<your-host>/` in Chrome and log in. To run without Docker, use `npm start` (port 8765
-by default, override with `PORT`).
+by default, override with `PORT`; use Node 22 or newer, because login uses an ESM middleware file).
 
 Compose probes the public `/manifest.webmanifest` endpoint every 30 seconds with
 `wget --spider`; Alpine's BusyBox wget already supports that flag, so no extra package is needed.

@@ -3,7 +3,7 @@
   "private": true,
   "description": "Indoor cycling in the browser: smart trainer (FTMS), heart rate, Zwift Click, ERG workouts, YouTube rides, training plan.",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0"
