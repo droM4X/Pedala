@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
   if(req.method !== "POST") return res.status(405).json({ error: "Only POST is allowed" });
   let b = req.body || {};
   if(typeof b === "string"){ try{ b = JSON.parse(b); }catch{ return res.status(400).json({ error: "Invalid JSON" }); } }
-  const key = String(b.orKey || process.env.OPENROUTER_API_KEY || "").trim();
+  const key = String(process.env.OPENROUTER_API_KEY || b.orKey || "").trim();   // system key wins
   if(!key) return res.status(409).json({ error: "noKey" });
   const fp = crypto.createHash("sha256").update(key).digest("hex").slice(0, 16), hit = cache.get(fp);
   if(hit && Date.now() - hit.at < TTL) return res.status(200).json(hit.body);

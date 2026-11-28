@@ -87,7 +87,7 @@ module.exports = async (req, res) => {
     }
     if(!["comment", "ask", "week"].includes(b.action)) return res.status(400).json({ error: "Unknown action" });
     const key = keyOf(b);
-    if(!key) return res.status(501).json({ error: "Coach is not enabled: add an OpenRouter API key in Settings, or OPENROUTER_API_KEY on Vercel." });
+    if(!key) return res.status(501).json({ error: "Coach is not enabled: add an OpenRouter API key in Settings, or OPENROUTER_API_KEY at system level." });
     const ctx = { key, model: b.model, caps: b.caps };
     if(b.action === "ask") return await ask(b, icuKey, res, ctx);
     if(b.action === "week") return await week(b, icuKey, res, ctx);
@@ -209,7 +209,7 @@ function parseJson(text){
   if(a < 0 || b <= a) return null;
   try{ return JSON.parse(t.slice(a, b + 1)); }catch{ return null; }
 }
-const keyOf = b => String(b.orKey || process.env.OPENROUTER_API_KEY || "").trim();
+const keyOf = b => String(process.env.OPENROUTER_API_KEY || b.orKey || "").trim();   // system key wins
 /* one short line at the end of the user content: the athlete's interface language, anything else English */
 function langLine(code){
   const c = String(code || "").trim();

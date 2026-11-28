@@ -109,6 +109,20 @@ await test("docker server: profile from cookie reaches api", () => withServer(as
   }
 }));
 
+await test("docker server: api youtube reports system key status", () => withServer(async base => {
+  const saved = process.env.YOUTUBE_API_KEY;
+  try{
+    const cookie = await login(base);
+    process.env.YOUTUBE_API_KEY = "AIzaSERVER";
+    const on = await fetch(base + "/api/youtube", { headers: { cookie } });
+    assert.equal(on.status, 200); const body = await on.text();
+    assert.deepEqual(JSON.parse(body), { serverKey: true }); assert.doesNotMatch(body, /AIzaSERVER/);
+    delete process.env.YOUTUBE_API_KEY;
+    const off = await fetch(base + "/api/youtube", { headers: { cookie } });
+    assert.equal(off.status, 200); assert.deepEqual(await off.json(), { serverKey: false });
+  } finally{ if(saved === undefined) delete process.env.YOUTUBE_API_KEY; else process.env.YOUTUBE_API_KEY = saved; }
+}));
+
 await test("docker server: start binds 0.0.0.0 and honors PORT", async () => {
   const saved = process.env.PORT; process.env.PORT = "0";
   let s;

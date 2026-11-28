@@ -742,6 +742,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
   });
 
+  await test("system key wins over a stored device key", async () => {
+    srv.setEnv({ OPENROUTER_API_KEY: "sk-server" }); srv.setOpenRouter({ reset: true }); srv.openrouter.length = 0;
+    const p = await open({ settings: { ftp: 160, maxHr: 185, weight: 100, coachMode: "off" } });
+    try{
+      await p.click('[data-view="settings"]'); await p.fill("#coach-key", "sk-device"); await p.click("#btn-coach-key"); await p.waitForTimeout(600);
+      await p.evaluate(() => coachAsk("ride:r-syskey", { ride: { id: "r-syskey", name: "System key ride", start: new Date().toISOString(), m: { duration: 900 } } }, "System key ride", Date.now()));
+      await p.waitForFunction(() => coachNotes()["ride:r-syskey"]?.text, null, { timeout: 10000 });
+      assert.equal(srv.openrouterAuth.at(-1), "Bearer sk-server", "the system key is the one OpenRouter sees");
+    } finally{ srv.setEnv({ OPENROUTER_API_KEY: null }); await p.context().close(); }
+  });
+
   await test("coach: without a key on the device or on Vercel the coach and the picker say so", async () => {
     srv.setEnv({ OPENROUTER_API_KEY: null });
     const p = await open({ settings: { coachMode: "each" } });

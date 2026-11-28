@@ -10,8 +10,10 @@ const YT = "https://www.googleapis.com/youtube/v3";
 module.exports = async (req, res) => {
   res.setHeader("cache-control", "no-store");
   const key = process.env.YOUTUBE_API_KEY;
-  if(!key) return res.status(501).json({ error: "noKey" });
   const p = new URL(req.url, "http://x").searchParams, q = (p.get("q") || "").trim().slice(0, 200);
+  if(req.method === "GET" && !q && !p.get("channel") && !p.get("playlist"))
+    return res.status(200).json({ serverKey: !!key });   // Settings only needs to know whether a key exists
+  if(!key) return res.status(501).json({ error: "noKey" });
   const api = async (path, params) => {
     const u = new URL(YT + path); Object.entries({ ...params, key }).forEach(([k, v]) => u.searchParams.set(k, v));
     const r = await fetch(u), j = await r.json();
