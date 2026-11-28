@@ -167,7 +167,7 @@
   "Click v2 has two pods, each connected on its own: the harder-gear pod with the <b>Click +</b> button at the top right, the easier-gear pod with the <b>Click −</b> button. Before connecting, wake only that pod (press one of its buttons) so it is the only one in the list. Every button on the + pod shifts up, every button on the − pod shifts down. If they are swapped, click <b>Set the + and − pod</b>. If the − pod sends no presses (a known problem with the left Click v2 pod), put both directions on the right pod: in <b>Set the + and − pod</b> press a button for +, then another button on the same pod for −. Disconnect it from Zwift first. The older Click (v1), with both buttons on one device, connects with either button.",
   "Close",
   "Coach",
-  "Coach this month: ≈ ${amount}",
+  "Coach this month: ≈ {amount}",
   "Coach:",
   "Coach's comment",
   "Comment failed: {error}",

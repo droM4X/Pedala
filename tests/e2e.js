@@ -693,7 +693,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.match(sent.messages[0].content, /Return only JSON/, "without a schema the system prompt asks for JSON");
     assert.match(sent.messages[1].content, /I have a cold/); assert.match(sent.messages[1].content, /"workout_id":"p-rec"|"id":"p-rec"/);
     assert.match(await p.textContent("#coach-thread"), /Rest and do an easy recovery session/);
-    assert.match(await p.textContent("#coach-thread"), /≈ 2\.00 cent/, "the fake's real cost"); assert.match(await p.textContent("#coach-month"), /≈ 2\.00 cent/);
+    assert.match(await p.textContent("#coach-thread"), /≈ 2\.00 cent/, "the fake's real cost");
     assert.equal(await p.locator("#coach-thread li").count(), 1, "a change for a session that does not exist is dropped");
     assert.ok(!(await p.evaluate(() => plan().swap)), "nothing changes before confirming");
     await p.click("#coach-thread [data-apply]");

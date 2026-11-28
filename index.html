@@ -2368,7 +2368,7 @@ function renderCoachBox(){
     $("#coach-q").addEventListener("keydown", e => { if(e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#coach-form").requestSubmit(); });
   }
   $("#coach-form").hidden = $("#coach-week-row").hidden = !coachEnabled();
-  const month = coachMonthUsd(); $("#coach-month").textContent = month ? PedalaI18n.t("Coach this month: ≈ ${amount}", { amount: numFixed(month * 100, 2) + " cent" }) : "";
+  const month = coachMonthUsd(); $("#coach-month").textContent = month ? PedalaI18n.t("Coach this month: ≈ {amount}", { amount: numFixed(month * 100, 2) + " cent" }) : "";
   const list = Object.entries(coachNotes()).sort((a, b) => (b[1].date || b[1].at) - (a[1].date || a[1].at)).slice(0, 10), el = $("#coach-list");
   if(!coachEnabled() && !list.length) el.innerHTML = `<p class="note">${PedalaI18n.t("The coach is off. See Settings → Virtual coach.")}</p>`;
   else if(!list.length) el.innerHTML = `<p class="note">${PedalaI18n.t("Comments will show up after your next session.")}</p>`;
