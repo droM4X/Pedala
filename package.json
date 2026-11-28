@@ -22,6 +22,7 @@
     "i18n:check": "node scripts/i18n-check.js",
     "predev": "node scripts/langs.js",
     "pretest": "node scripts/langs.js --check",
-    "dev": "node tests/support/server.js"
+    "dev": "node tests/support/server.js",
+    "start": "node server.js"
   }
 }

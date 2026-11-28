@@ -8,7 +8,7 @@ const results = [];
 async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }catch(e){ results.push(["FAIL", name, e]); } }
 
 (async () => {
-const { createServer } = require("../server.js");
+const { createServer, start } = require("../server.js");
 const { default: mw } = await import(pathToFileURL(path.join(__dirname, "..", "middleware.js")).href);
 const ROOT = path.join(__dirname, "..");
 async function withServer(fn){
@@ -108,6 +108,16 @@ await test("docker server: profile from cookie reaches api", () => withServer(as
     if(savedBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN; else process.env.BLOB_READ_WRITE_TOKEN = savedBlob;
   }
 }));
+
+await test("docker server: start binds 0.0.0.0 and honors PORT", async () => {
+  const saved = process.env.PORT; process.env.PORT = "0";
+  let s;
+  try{
+    s = await start();
+    assert.ok(s.port > 0); assert.equal(s.url, "http://localhost:" + s.port);
+    assert.equal((await fetch(s.url + "/manifest.webmanifest")).status, 200);
+  } finally{ if(s) await s.close(); if(saved === undefined) delete process.env.PORT; else process.env.PORT = saved; }
+});
 
 for(const [s, n, e] of results) console.log(`${s === "ok" ? "✓" : "✗"} ${n}${e ? "\n    " + e.message : ""}`);
 const failed = results.filter(r => r[0] !== "ok").length;

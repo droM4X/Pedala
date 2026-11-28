@@ -72,6 +72,14 @@ function createServer({ root = ROOT, mw } = {}){
   return server;
 }
 
-async function start(){ throw new Error("not implemented"); }
+async function start(port = Number(process.env.PORT) || 8765){
+  const { default: mw } = await import("./middleware.js");
+  const server = createServer({ mw });
+  await new Promise(resolve => server.listen(port, "0.0.0.0", resolve));
+  const bound = server.address().port;
+  return { url: "http://localhost:" + bound, port: bound, close: () => new Promise(resolve => server.close(resolve)) };
+}
+
+if(require.main === module) start().then(s => console.log("Pedala on " + s.url + " (HTTP; TLS terminates at the reverse proxy)"));
 
 module.exports = { createServer, start };
