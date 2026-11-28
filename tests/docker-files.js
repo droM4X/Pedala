@@ -1,0 +1,28 @@
+// Structural checks for the Docker packaging files (no Docker daemon needed here).
+// The real image is verified with docker build/run on a Docker host.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("path");
+
+const ROOT = path.join(__dirname, "..");
+const read = name => fs.readFileSync(path.join(ROOT, name), "utf8");
+const dockerfile = read("Dockerfile"), ignore = read(".dockerignore"), compose = read("docker-compose.yml");
+const pkg = JSON.parse(read("package.json"));
+
+for(const token of ["node:22-alpine", "npm ci --omit=dev", "EXPOSE 8765", 'CMD ["node", "server.js"]'])
+  assert.ok(dockerfile.includes(token), `Dockerfile: ${token}`);
+for(const path of ["index.html", "i18n.js", "glossary.js", "qr.js", "sw.js", "manifest.webmanifest", "gear.html",
+  "lang/", "icons/", "lib/", "api/", "middleware.js", "server.js", "package.json", "package-lock.json"])
+  assert.ok(dockerfile.includes(path), `Dockerfile copy: ${path}`);
+assert.doesNotMatch(dockerfile, /\bprivileged\b|\/dev\//);
+
+for(const entry of ["node_modules", ".git", ".env*", "tests", "docs", ".vercel", ".worktrees", "bun.lock"])
+  assert.ok(ignore.split(/\r?\n/).includes(entry), `.dockerignore: ${entry}`);
+
+for(const token of ["8765:8765", "PEDALA_PASSWORD", "BLOB_READ_WRITE_TOKEN"])
+  assert.ok(compose.includes(token), `compose: ${token}`);
+assert.doesNotMatch(compose, /privileged|devices:/);
+assert.match(pkg.scripts["test:docker"], /tests\/docker-server\.js/);
+assert.match(pkg.scripts["test:docker"], /tests\/docker-files\.js/);
+
+console.log("docker packaging: ok");
