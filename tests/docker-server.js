@@ -64,6 +64,51 @@ await test("docker server: traversal and node_modules are not served", () => wit
   }
 }));
 
+await test("docker server: api functions report missing keys", () => withServer(async base => {
+  const saved = { yt: process.env.YOUTUBE_API_KEY, blob: process.env.BLOB_READ_WRITE_TOKEN };
+  delete process.env.YOUTUBE_API_KEY; delete process.env.BLOB_READ_WRITE_TOKEN;
+  try{
+    const cookie = await login(base);
+    const yt = await fetch(base + "/api/youtube?q=ride", { headers: { cookie } });
+    assert.equal(yt.status, 501); assert.deepEqual(await yt.json(), { error: "noKey" });
+    const sync = await fetch(base + "/api/sync", { headers: { cookie } });
+    assert.equal(sync.status, 501); assert.deepEqual(await sync.json(), { error: "noBlob" });
+  } finally{
+    if(saved.yt === undefined) delete process.env.YOUTUBE_API_KEY; else process.env.YOUTUBE_API_KEY = saved.yt;
+    if(saved.blob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN; else process.env.BLOB_READ_WRITE_TOKEN = saved.blob;
+  }
+}));
+
+await test("docker server: remote SSE works", () => withServer(async base => {
+  const r = await fetch(base + "/__remote/events?role=ride");
+  assert.equal(r.status, 200); assert.match(r.headers.get("content-type"), /text\/event-stream/);
+  const reader = r.body.getReader();
+  try{
+    const { value } = await reader.read();
+    const first = Buffer.from(value || "").toString();
+    assert.match(first, /^retry: 2000\n\nevent: hello\n/); assert.match(first, /"links":\[/);
+  } finally{ await reader.cancel(); }
+  const shift = await fetch(base + "/__remote/shift", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: 1 }) });
+  assert.equal(shift.status, 204);
+}));
+
+await test("docker server: phone remote works without login", () => withServer(async base => {
+  const r = await fetch(base + "/gear.html"); const html = await r.text();
+  assert.equal(r.status, 200); assert.match(html, /Pedala remote|__remote\/events/);
+}));
+
+await test("docker server: profile from cookie reaches api", () => withServer(async base => {
+  process.env.PEDALA_USER2 = "ana"; process.env.PEDALA_PASSWORD2 = "druga";
+  const savedBlob = process.env.BLOB_READ_WRITE_TOKEN; delete process.env.BLOB_READ_WRITE_TOKEN;
+  try{
+    const r = await fetch(base + "/api/sync", { headers: { cookie: await login(base, "ana", "druga") } });
+    assert.equal(r.status, 501); assert.deepEqual(await r.json(), { error: "noBlob" });
+  } finally{
+    delete process.env.PEDALA_USER2; delete process.env.PEDALA_PASSWORD2;
+    if(savedBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN; else process.env.BLOB_READ_WRITE_TOKEN = savedBlob;
+  }
+}));
+
 for(const [s, n, e] of results) console.log(`${s === "ok" ? "✓" : "✗"} ${n}${e ? "\n    " + e.message : ""}`);
 const failed = results.filter(r => r[0] !== "ok").length;
 console.log(`\n${results.length - failed} passed, ${failed} failed`);

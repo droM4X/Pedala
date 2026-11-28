@@ -4,6 +4,10 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createRemote } = require("./lib/remote.js");
+const API = {
+  intervals: require("./api/intervals.js"), youtube: require("./api/youtube.js"), sync: require("./api/sync.js"),
+  coach: require("./api/coach.js"), models: require("./api/models.js")
+};
 
 const ROOT = __dirname;
 const TYPES = { ".png": "image/png", ".js": "text/javascript", ".json": "application/json",
@@ -19,13 +23,18 @@ function createServer({ root = ROOT, mw } = {}){
     const u = new URL(req.url, "http://x");
     const pathname = u.pathname;
 
-    // The phone remote has no login session; everything else goes through the Vercel middleware.
-    if(mw && !/^\/(gear\.html|__remote(\/|$))/.test(pathname)){
-      const chunks = []; for await (const c of req) chunks.push(c);
+    // The relay reads its own request body, so hand it the untouched stream before buffering anything.
+    if(/^\/__remote(\/|$)/.test(pathname) && remote.route(req, res)) return;
+
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks).toString();
+
+    // The phone page has no login session; everything else goes through the Vercel middleware.
+    if(mw && !/^\/gear\.html$/.test(pathname)){
       const headers = {};
       for(const [k, v] of Object.entries(req.headers)) if(v !== undefined) headers[k] = Array.isArray(v) ? v.join(", ") : v;
       const init = { method: req.method, headers };
-      if(!["GET", "HEAD"].includes(req.method)) init.body = Buffer.concat(chunks);
+      if(!["GET", "HEAD"].includes(req.method)) init.body = raw;
       const out = await mw(new Request(u, init));
       if(out){
         res.statusCode = out.status;
@@ -34,6 +43,13 @@ function createServer({ root = ROOT, mw } = {}){
         res.end(Buffer.from(await out.arrayBuffer()));
         return;
       }
+    }
+
+    const apiName = pathname.match(/^\/api\/(\w+)/)?.[1];
+    if(apiName){
+      if(!API[apiName]){ res.statusCode = 404; return res.end("not found"); }
+      req.body = (req.headers["content-type"] || "").includes("json") && raw ? JSON.parse(raw) : raw;
+      return API[apiName](req, res);
     }
 
     // Only the app's own assets are public: a client may normalize %2e%2e before it reaches us,
