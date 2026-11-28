@@ -1,0 +1,20 @@
+services:
+  pedala:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      PEDALA_PASSWORD: ${PEDALA_PASSWORD:?set PEDALA_PASSWORD}
+      PEDALA_USER: ${PEDALA_USER:-admin}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      BLOB_READ_WRITE_TOKEN: ${BLOB_READ_WRITE_TOKEN:-}
+      INTERVALS_API_KEY: ${INTERVALS_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      HEALTHCHECK_URL: ${HEALTHCHECK_URL:-http://127.0.0.1:8765/manifest.webmanifest}
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider "$$HEALTHCHECK_URL" || exit 1
+      start_period: 60s
+      timeout: 3s
+      interval: 30s
+      retries: 3

@@ -36,6 +36,8 @@ Web Bluetooth works in **Chrome or Edge on Android, Windows, macOS, Linux and Ch
 
 ## Deploy your own
 
+To self-host instead, you can run the same app from a [Docker image](docs/docker.md); the Vercel deploy stays unchanged.
+
 1. Click **Deploy with Vercel** above. Vercel copies the repository to your GitHub account and asks for `PEDALA_PASSWORD`.
 2. Optional, in **Project → Settings → Environment Variables** (then **Redeploy**):
 
