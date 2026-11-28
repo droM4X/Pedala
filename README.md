@@ -38,6 +38,38 @@ Web Bluetooth works in **Chrome or Edge on Android, Windows, macOS, Linux and Ch
 
 To self-host instead, you can run the same app from a [Docker image](docs/docker.md); the Vercel deploy stays unchanged.
 
+### Docker quickstart
+
+The published image is multi-arch (amd64 and arm64, so it runs on a Raspberry Pi). Set `PEDALA_PASSWORD`, save this as `docker-compose.yml` and run `docker compose up -d`:
+
+```yaml
+services:
+  pedala:
+    container_name: pedala
+    image: ghcr.io/drom4x/pedala:latest
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      PEDALA_PASSWORD: ${PEDALA_PASSWORD:?set PEDALA_PASSWORD}
+      PEDALA_USER: ${PEDALA_USER:-admin}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      BLOB_READ_WRITE_TOKEN: ${BLOB_READ_WRITE_TOKEN:-}
+      INTERVALS_API_KEY: ${INTERVALS_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      HEALTHCHECK_URL: ${HEALTHCHECK_URL:-http://127.0.0.1:8765/manifest.webmanifest}
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider "$$HEALTHCHECK_URL" || exit 1
+      start_period: 60s
+      timeout: 3s
+      interval: 30s
+      retries: 3
+    labels:
+      - autoheal=true
+```
+
+The `autoheal=true` label lets an optional autoheal watcher restart an unhealthy container. The doubled `$$` is intentional: Compose passes the variable through to the container, where the healthcheck expands it. Put a reverse proxy with HTTPS in front — Web Bluetooth and the login cookies need a secure context; see [docs/docker.md](docs/docker.md) for a Caddy example and the client-side Bluetooth permissions.
+
 1. Click **Deploy with Vercel** above. Vercel copies the repository to your GitHub account and asks for `PEDALA_PASSWORD`.
 2. Optional, in **Project → Settings → Environment Variables** (then **Redeploy**):
 
