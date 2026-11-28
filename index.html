@@ -2344,7 +2344,7 @@ async function coachCheck(){
 }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") coachCheck(); });
 const coachDate = t => PedalaI18n.td(t, { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
-const usdTag = usd => usd != null ? `<p style="font-size:12px;color:var(--faint);margin:4px 0 0">≈ $${numFixed(usd, usd < 0.01 ? 4 : 2)}</p>` : "";
+const usdTag = usd => usd != null ? `<p style="font-size:12px;color:var(--faint);margin:4px 0 0">≈ ${numFixed(usd * 100, 2)} cent</p>` : "";
 /* what the coach cost this month (comments and answers saved here; OpenRouter's activity page has the exact figure) */
 function coachMonthUsd(){
   const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
@@ -2368,7 +2368,7 @@ function renderCoachBox(){
     $("#coach-q").addEventListener("keydown", e => { if(e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#coach-form").requestSubmit(); });
   }
   $("#coach-form").hidden = $("#coach-week-row").hidden = !coachEnabled();
-  const month = coachMonthUsd(); $("#coach-month").textContent = month ? PedalaI18n.t("Coach this month: ≈ ${amount}", { amount: numFixed(month, month < 0.01 ? 4 : 2) }) : "";
+  const month = coachMonthUsd(); $("#coach-month").textContent = month ? PedalaI18n.t("Coach this month: ≈ ${amount}", { amount: numFixed(month * 100, 2) + " cent" }) : "";
   const list = Object.entries(coachNotes()).sort((a, b) => (b[1].date || b[1].at) - (a[1].date || a[1].at)).slice(0, 10), el = $("#coach-list");
   if(!coachEnabled() && !list.length) el.innerHTML = `<p class="note">${PedalaI18n.t("The coach is off. See Settings → Virtual coach.")}</p>`;
   else if(!list.length) el.innerHTML = `<p class="note">${PedalaI18n.t("Comments will show up after your next session.")}</p>`;

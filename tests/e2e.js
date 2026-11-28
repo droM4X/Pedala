@@ -885,7 +885,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
   });
 
-  await test("coach: a refusal pauses the automatic comments until the key is saved again, and a tiny cost shows four decimals", async () => {
+  await test("coach: a refusal pauses the automatic comments until the key is saved again, and a tiny cost shows hundredths of a cent", async () => {
     srv.setEnv({ OPENROUTER_API_KEY: null }); srv.setOpenRouter({ reset: true, cost: 0.0004 }); srv.openrouter.length = 0;
     const p = await open({ settings: { orKey: "sk-device", coachMode: "each", coachModel: "deepseek/deepseek-v4.1-flash-1017" } });
     await p.click('[data-view="settings"]'); await p.waitForTimeout(600);
@@ -898,7 +898,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.equal(await p.evaluate(() => store.get("coachPauseWhy")), null, "saving the key clears the pause");
     await p.evaluate(() => coachAsk("ride:r-cost", { ride: { id: "r-cost", name: "C", start: new Date().toISOString(), m: { duration: 900 } } }, "C", Date.now()));
     await p.click('[data-view="progress"]'); await p.waitForTimeout(400);
-    assert.match(await p.textContent("#coach-list"), /≈ \$0\.0004/);
+    assert.match(await p.textContent("#coach-list"), /≈ 0\.04 cent/);
     await p.context().close();
   });
 
