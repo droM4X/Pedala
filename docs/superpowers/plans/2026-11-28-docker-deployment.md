@@ -438,6 +438,19 @@ git add .github/workflows/docker-image.yml tests/docker-files.js docs/docker.md 
 git commit -m "ci: build multi-arch Docker image on release and publish to GHCR"
 ```
 
+### Task 9: Compose healthcheck
+
+**Files:**
+- Modify: `docker-compose.yml`, `tests/docker-files.js`, `docs/docker.md`
+
+**Interfaces:** consumes the compose service from Task 4.
+
+- [ ] **Step 1: Write the failing test** — assert the compose file contains `healthcheck:`, `wget --no-verbose --tries=1 --spider`, `start_period: 60s`, `timeout: 3s`, `interval: 30s`, `retries: 3`, and `HEALTHCHECK_URL`.
+- [ ] **Step 2: Run `npm run test:docker`** — expected FAIL, no healthcheck block.
+- [ ] **Step 3: Implement** — add `HEALTHCHECK_URL: ${HEALTHCHECK_URL:-http://127.0.0.1:8765/manifest.webmanifest}` to `environment`, and the healthcheck block with `test: wget --no-verbose --tries=1 --spider "$$HEALTHCHECK_URL" || exit 1`. `restart: unless-stopped` stays. Document that Alpine's BusyBox wget provides the flag.
+- [ ] **Step 4: Run `npm run test:docker`** — expected PASS.
+- [ ] **Step 5: Commit** — `git commit -m "chore(docker): add compose healthcheck"`
+
 ---
 
 ## Final verification

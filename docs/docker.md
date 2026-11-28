@@ -15,6 +15,10 @@ docker compose up -d
 Open `https://<your-host>/` in Chrome and log in. To run without Docker, use `npm start` (port 8765
 by default, override with `PORT`).
 
+Compose probes the public `/manifest.webmanifest` endpoint every 30 seconds with
+`wget --spider`; Alpine's BusyBox wget already supports that flag, so no extra package is needed.
+Override `HEALTHCHECK_URL` if you want to probe a different URL.
+
 The official image is built by GitHub Actions when a release is published and pushed to GHCR, for
 both amd64 and arm64. On the Raspberry Pi you can skip building and just
 `docker pull ghcr.io/drom4x/pedala:latest` (or use the release tag, e.g. `:v0.5.0`). Building locally

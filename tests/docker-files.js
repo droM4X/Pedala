@@ -19,7 +19,9 @@ assert.doesNotMatch(dockerfile, /\bprivileged\b|\/dev\//);
 for(const entry of ["node_modules", ".git", ".env*", "tests", "docs", ".vercel", ".worktrees", "bun.lock"])
   assert.ok(ignore.split(/\r?\n/).includes(entry), `.dockerignore: ${entry}`);
 
-for(const token of ["8765:8765", "PEDALA_PASSWORD", "BLOB_READ_WRITE_TOKEN"])
+for(const token of ["8765:8765", "PEDALA_PASSWORD", "BLOB_READ_WRITE_TOKEN", "healthcheck:",
+  "wget --no-verbose --tries=1 --spider", "start_period: 60s", "timeout: 3s", "interval: 30s",
+  "retries: 3", "HEALTHCHECK_URL"])
   assert.ok(compose.includes(token), `compose: ${token}`);
 assert.doesNotMatch(compose, /privileged|devices:/);
 assert.match(pkg.scripts["test:docker"], /tests\/docker-server\.js/);
