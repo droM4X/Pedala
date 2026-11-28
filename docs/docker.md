@@ -21,7 +21,7 @@ Override `HEALTHCHECK_URL` if you want to probe a different URL.
 
 The official image is built by GitHub Actions when a release is published and pushed to GHCR, for
 both amd64 and arm64. On the Raspberry Pi you can skip building and just
-`docker pull ghcr.io/drom4x/pedala:latest` (or use the release tag, e.g. `:v0.5.0`). Building locally
+`docker pull ghcr.io/drom4x/pedala:latest` (or use the release tag, e.g. `:v0.6.0`). Building locally
 with the commands above stays the fallback. The workflow can also be started by hand from GitHub's
 Actions tab; a manual run is tagged `sha-<commit>` only and never moves `:latest`.
 
