@@ -82,6 +82,7 @@ await test("docker server: api functions report missing keys", () => withServer(
 await test("docker server: remote SSE works", () => withServer(async base => {
   const r = await fetch(base + "/__remote/events?role=ride");
   assert.equal(r.status, 200); assert.match(r.headers.get("content-type"), /text\/event-stream/);
+  assert.equal(r.headers.get("x-accel-buffering"), "no", "a proxy must not buffer the stream");
   const reader = r.body.getReader();
   try{
     const { value } = await reader.read();

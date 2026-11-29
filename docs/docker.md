@@ -58,6 +58,14 @@ ride.example.com {
 }
 ```
 
+With nginx, start from [`docs/nginx.conf`](nginx.conf). Two things there are not optional for the
+phone remote: forward the public origin (`Host`, `X-Forwarded-Proto`) and do not buffer the SSE
+stream (`proxy_buffering off`). Without them the phone's `/__remote/events` connection either gets
+an `http://` QR link on an `https://` page or stays silent, because nginx holds the events in its
+buffer. The app also sends `X-Accel-Buffering: no` on that response, so nginx disables buffering for
+it even if the directive is missing; keep both as a guard. No WebSocket `Upgrade`/`Connection`
+mapping is needed — the relay uses Server-Sent Events, which are plain HTTP.
+
 The container itself only serves HTTP on 8765. Do not publish it directly to the internet without
 TLS in front of it.
 
@@ -77,11 +85,16 @@ Bluetooth adapter, no privileged mode and no `/dev` mounts. What the rider needs
 
 ## Phone remote
 
-Open `/gear.html` on a phone on the same LAN and point it at the host address. `/gear.html` and
-`/__remote` are intentionally reachable without the login session — the phone has no session — and
-they carry only the gear/control state. The remote works from a Docker deployment but not from Vercel
-(Vercel has no `/__remote` relay). The QR link may show `http://` and be redirected to HTTPS by the
-proxy; that is expected.
+Open `/gear.html` on a phone and point it at Pedala. Over plain LAN, open
+`http://<the host's LAN address>:8765/gear.html`, or scan the QR code from the Remote chip. Behind a
+TLS reverse proxy, open the same `https://` address the ride page uses (the QR and the copy button
+show it automatically, because the relay reports the forwarded origin); the phone page must be on
+`https://` there, since browsers block an `http://` EventSource/fetch from an `https://` page.
+`/gear.html` and `/__remote` are intentionally reachable without the login session — the phone has no
+session — and they carry only the gear/control state. The remote works from a Docker deployment but
+not from Vercel (Vercel has no `/__remote` relay). If the proxy forwards the container address instead
+of the public host, the QR falls back to the LAN `http://` addresses, which is why `docs/nginx.conf`
+forwards `Host $http_host`.
 
 ## ARM64 / Raspberry Pi
 

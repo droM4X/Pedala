@@ -272,8 +272,8 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
     const base = `http://127.0.0.1:${srv.address().port}`;
     return { base, r, close: () => new Promise(ok => { r.close(); srv.close(ok); }) };
   }
-  const sse = base => new Promise((ok, bad) => {              // egy nyitott SSE csatorna, a beérkező eseményekkel
-    const box = { events: [] }, req = http.get(base, res => {
+  const sse = (base, headers) => new Promise((ok, bad) => {              // egy nyitott SSE csatorna, a beérkező eseményekkel
+    const box = { events: [] }, req = http.get(base, { headers }, res => {
       res.setEncoding("utf8"); let buf = "";
       res.on("data", c => { buf += c; let i; while((i = buf.indexOf("\n\n")) >= 0){ box.events.push(parseSse(buf.slice(0, i))); buf = buf.slice(i + 2); } ok({ box, end: () => req.destroy() }); });
     });
@@ -386,6 +386,31 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
     assert.deepEqual(lanLinks("localhost:8765", ifs), ["http://192.168.0.20:8765/gear.html"]);
     assert.deepEqual(lanLinks("127.0.0.1:8765", ifs), ["http://192.168.0.20:8765/gear.html"]);
     assert.deepEqual(lanLinks("192.168.0.20:8765", ifs), ["http://192.168.0.20:8765/gear.html"]);
+  });
+  await test("remote: behind a TLS proxy the public host gets an https link, the LAN addresses stay http", () => {
+    const ifs = { en0: [{ family: "IPv4", address: "192.168.0.20", internal: false }] };
+    assert.deepEqual(lanLinks("ride.example.com", ifs, "https"), ["https://ride.example.com/gear.html"]);
+    assert.deepEqual(lanLinks("ride.example.com:443", ifs, "https"), ["https://ride.example.com:443/gear.html"]);
+    assert.deepEqual(lanLinks("localhost:8765", ifs, "https"), ["http://192.168.0.20:8765/gear.html"], "the container port is plain HTTP");
+  });
+  await test("remote: the ride hello reports the forwarded origin from the proxy", async () => {
+    const s = await relay();
+    try{
+      const ride = await sse(s.base + "/__remote/events?role=ride", { host: "ride.example.com", "x-forwarded-proto": "https" });
+      const hello = await once(ride, "hello");
+      assert.deepEqual(hello.links, ["https://ride.example.com/gear.html"]);
+      ride.end();
+    }finally{ await s.close(); }
+  });
+  await test("remote: the SSE response disables proxy buffering and transformation", async () => {
+    const s = await relay();
+    try{
+      const r = await fetch(s.base + "/__remote/events?role=phone");
+      assert.equal(r.status, 200);
+      assert.equal(r.headers.get("x-accel-buffering"), "no");
+      assert.match(r.headers.get("cache-control"), /no-cache/); assert.match(r.headers.get("cache-control"), /no-transform/);
+      await r.body.cancel();
+    }finally{ await s.close(); }
   });
 
   /* ---------- qr.js ---------- */
