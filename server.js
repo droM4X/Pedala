@@ -12,7 +12,7 @@ const API = {
 const ROOT = __dirname;
 const TYPES = { ".png": "image/png", ".js": "text/javascript", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".html": "text/html; charset=utf-8" };
-const PUBLIC_FILES = new Set(["index.html", "manifest.webmanifest", "sw.js", "gear.html", "i18n.js", "glossary.js", "qr.js"]);
+const PUBLIC_FILES = new Set(["index.html", "manifest.webmanifest", "sw.js", "remote.html", "i18n.js", "glossary.js", "qr.js"]);
 const PUBLIC_DIRS = ["icons/", "lang/"];
 
 function createServer({ root = ROOT, mw } = {}){
@@ -29,8 +29,8 @@ function createServer({ root = ROOT, mw } = {}){
     const chunks = []; for await (const c of req) chunks.push(c);
     const raw = Buffer.concat(chunks).toString();
 
-    // The phone page has no login session; everything else goes through the Vercel middleware.
-    if(mw && !/^\/gear\.html$/.test(pathname)){
+    // Every page, the phone remote included, goes through the same login middleware as Vercel.
+    if(mw){
       const headers = {};
       for(const [k, v] of Object.entries(req.headers)) if(v !== undefined) headers[k] = Array.isArray(v) ? v.join(", ") : v;
       const init = { method: req.method, headers };

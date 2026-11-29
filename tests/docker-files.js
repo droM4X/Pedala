@@ -11,7 +11,7 @@ const pkg = JSON.parse(read("package.json"));
 
 for(const token of ["node:22-alpine", "npm ci --omit=dev", "EXPOSE 8765", 'CMD ["node", "server.js"]'])
   assert.ok(dockerfile.includes(token), `Dockerfile: ${token}`);
-for(const path of ["index.html", "i18n.js", "glossary.js", "qr.js", "sw.js", "manifest.webmanifest", "gear.html",
+for(const path of ["index.html", "i18n.js", "glossary.js", "qr.js", "sw.js", "manifest.webmanifest", "remote.html",
   "lang/", "icons/", "lib/", "api/", "middleware.js", "server.js", "package.json", "package-lock.json"])
   assert.ok(dockerfile.includes(path), `Dockerfile copy: ${path}`);
 assert.doesNotMatch(dockerfile, /\bprivileged\b|\/dev\//);
@@ -30,7 +30,7 @@ assert.match(pkg.scripts["test:docker"], /tests\/docker-files\.js/);
 const doc = read("docs/docker.md"), readme = read("README.md");
 for(const token of ["docker build -t pedala .", "docker compose up -d", "PEDALA_PASSWORD",
   "reverse_proxy 127.0.0.1:8765", "https://", "Chrome", "#enable-web-bluetooth-new-permissions-backend",
-  "/gear.html", "/__remote", "linux/arm64"])
+  "/remote.html", "/__remote", "linux/arm64"])
   assert.ok(doc.includes(token), `docs/docker.md: ${token}`);
 assert.match(readme, /docs\/docker\.md/);
 

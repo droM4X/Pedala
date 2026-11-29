@@ -207,6 +207,8 @@ h1{font:700 40px/1.05 var(--num);margin:4px 0 4px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .weekbar .up{color:var(--z3)} .weekbar .down{color:var(--z6)}
 .weekbar div span{font-size:13px;margin-left:4px}
+/* the last coach note must not touch the "Last 30 days" box that follows */
+#coach-box{margin-bottom:14px}
 .best{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .best div{background:var(--panel);border-radius:12px;padding:8px 12px}
 .best small{display:block;color:var(--muted);font-size:13px}
@@ -607,6 +609,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
         <label>Chainring (teeth)<input name="chainring" type="number" min="20" max="60" step="1"></label>
         <label>Zwift Cog (teeth)<input name="cog" type="number" min="10" max="30" step="1"></label>
         <label>Max heart rate (bpm)<input name="maxHr" type="number" min="120" max="230" step="1"></label>
+        <label>Default gear (1–24)<input name="defaultGear" type="number" min="1" max="24" step="1"></label>
         <p class="note" style="margin:22px 0 0">Heart-rate zones: Z1 up to 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 above 90% of max.</p>
         <h2 class="section-title full">Announcements</h2>
         <label class="full check"><input name="beep" type="checkbox"> Beep when the interval changes</label>
@@ -789,7 +792,7 @@ const SYNCED = ["settings", "plan", "workouts", "routes", "ytChannels", "ytPlayl
 /* profiles: a second person logged in (pedala_ns cookie, set by middleware.js) keeps everything under their own name */
 const NS = (() => { try{ const m = document.cookie.match(/(?:^|;\s*)pedala_ns=([^;]+)/); return m ? decodeURIComponent(m[1]).replace(/[^\w-]/g, "") : ""; }catch{ return ""; } })();
 const LS = "pedala." + (NS ? NS + "." : "");
-const APP_VERSION = "0.6.0";   // shown as v + this in Settings → About; bump it together with the git tag
+const APP_VERSION = "0.6.2";   // shown as v + this in Settings → About; bump it together with the git tag
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(LS+k); return v==null ? d : JSON.parse(v); }catch{ return d; } },
   set(k, v){
@@ -800,7 +803,7 @@ const store = {
     }catch{ return false; }
   }
 };
-const settings = Object.assign({ lang: "", ftp: 230, weight: 80, chainring: 34, cog: 14, clickMap: {}, beep: true, lapKm: 5, pauseVideo: true, pauseOn: "speed", maxHr: 185, voice: true, clickOn: false, hrOn: false }, store.get("settings", {}));
+const settings = Object.assign({ lang: "", ftp: 230, weight: 80, chainring: 34, cog: 14, defaultGear: 15, clickMap: {}, beep: true, lapKm: 5, pauseVideo: true, pauseOn: "speed", maxHr: 185, voice: true, clickOn: false, hrOn: false }, store.get("settings", {}));
 migratePauseOn();
 /* heart-rate zones as fractions of max HR: [upper bound, colour, name] */
 const HR_ZONES = [[.6, "--z1", "Z1"], [.7, "--z2", "Z2"], [.8, "--z3", "Z3"], [.9, "--z4", "Z4"], [99, "--z6", "Z5"]];
@@ -847,7 +850,7 @@ class BleTrainer {
     this.cp = await svc.getCharacteristic(CONTROL);
     await this.cp.startNotifications();               // indications must be on before writes
     this.cp.oncharacteristicvaluechanged = e => {
-      const v = e.target.value; if(v.getUint8(0) === 0x80 && v.getUint8(2) !== 0x01) console.warn("FTMS odbio naredbu", v.getUint8(1), "rezultat", v.getUint8(2));
+      const v = e.target.value; if(v.getUint8(0) === 0x80 && v.getUint8(2) !== 0x01) console.warn("FTMS rejected command", v.getUint8(1), "result", v.getUint8(2));
     };
     const data = await svc.getCharacteristic(BIKE_DATA);
     await data.startNotifications();
@@ -1008,7 +1011,7 @@ const toWatts = (w, v) => w.abs ? v : v * settings.ftp;
 const S = {
   trainer: null, hrm: null,
   live: { power: 0, cadence: 0, speed: 0, hr: 0 }, pBuf: [],
-  workout: null, route: null, bias: 1, gear: 10, v: 0,
+  workout: null, route: null, bias: 1, gear: settings.defaultGear, v: 0,
   running: false, started: false, t: 0, woT: 0, startMs: 0,
   samples: [], dist: 0, lastSeg: -1, idle: 0, autoPaused: false, grace: 0,
   laps: [], lap: null, hrP: null, hrOff: 0, hrWarned: false, hrAt: 0, hrHold: 0, soft: null, lowCad: 0,
@@ -1068,12 +1071,6 @@ const routes = () => store.get("routes", []);
    section gradients: start height and [km, %] sections. A gentle, repeatable wobble keeps it from riding
    like a ramp; the total is rescaled to the published gain. Rides on them are saved without a map. */
 const CLIMBS = [
-  { id: "c-sljeme", name: "Sljeme", from: "Cener, Sljemenska cesta", start: 470, secs: [[2, 4.5], [3, 5.8], [2, 5], [2.9, 5.6]],
-    desc: "Zagreb's classic: about 9.9 km and 530 m, steady at around 5%." },
-  { id: "c-ucka", name: "U\u010Dka – Vojak", from: "Poklon", start: 925, secs: [[2, 6], [3, 7.5], [2, 6.6]],
-    desc: "From Poklon to the Vojak lookout: 7 km, about 475 m, an even climb." },
-  { id: "c-biokovo", name: "Biokovo – Sveti Jure", from: "park entrance", start: 365, secs: [[14.5, 5.76], [1.5, 1], [7, 7.8]],
-    desc: "23 km and almost 1400 m. It flattens briefly at the Skywalk, then a steep finish to the top." },
   { id: "c-alpe", name: "Alpe d'Huez", from: "Bourg d'Oisans", start: 744, secs: [[.5, 3], [2, 10.5], [10, 8.3], [1.8, 3.6]],
     desc: "21 hairpins, 1120 m. The first two kilometres are the steepest (over 10%); the end is gentler." },
   { id: "c-ventoux", name: "Mont Ventoux", from: "Bédoin", start: 312, secs: [[1, 2.5], [3.6, 4.9], [.5, 6], [9.5, 9.4], [1.2, 5], [4.9, 7.9]],
@@ -2072,7 +2069,7 @@ function drawProgress(){
 async function exportBackup(){
   const data = { app: "pedala", version: 1, exported: Date.now(), settings: Object.fromEntries(Object.entries(settings).filter(([k]) => k !== "orKey")), workouts: store.get("workouts", []), routes: routes(), rides: await dbAll() };
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-  a.download = `pedala-kopija-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `pedala-backup-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(PedalaI18n.t("Rides exported: {n}", { n: data.rides.length }));
 }
@@ -2280,11 +2277,11 @@ function coachRidePayload(r){
   const w = findWorkout(r.workoutId), sess = planSessions().find(x => plan()?.done?.[x.id] === r.id);
   const { best, ...m } = r.m;
   return { id: r.id, name: r.name, start: new Date(r.start).toISOString(), desc: w?.desc, route: r.route || undefined, ftp: r.ftp, maxHr: r.maxHr,
-    plan: sess ? { tjedan: sess.week, dan: sess.day, trening: sess.w.name } : undefined,
-    m: { ...m, trajanje_min: Math.round(m.duration / 60), najbolje_w: best },
-    laps: (r.laps || []).filter(l => l.dur >= 20).map(l => ({ naziv: l.name, s: l.dur, snaga: l.avgP, cilj: l.tgt, vrsta_cilja: l.kind, ostvareno_posto: l.score,
-      puls: l.avgHr || null, kadenca: l.avgCad, cilj_kadenca: l.cadTgt, uputa: l.note })),
-    minutes: { korak_s: step, stupci: ["min", "W", "rpm", "bpm"], podaci: rows } };
+    plan: sess ? { week: sess.week, day: sess.day, workout: sess.w.name } : undefined,
+    m: { ...m, duration_min: Math.round(m.duration / 60), best_w: best },
+    laps: (r.laps || []).filter(l => l.dur >= 20).map(l => ({ name: l.name, s: l.dur, power: l.avgP, target: l.tgt, target_kind: l.kind, achieved_pct: l.score,
+      hr: l.avgHr || null, cadence: l.avgCad, target_cadence: l.cadTgt, cue: l.note })),
+    minutes: { step_s: step, columns: ["min", "W", "rpm", "bpm"], data: rows } };
 }
 async function coachAsk(key, payload, title, date){
   const old = coachNotes()[key]; if(old?.pending && Date.now() - old.at < 3 * 60000) return null;
@@ -2307,17 +2304,17 @@ function coachAfterSave(r){
 const lastSaturday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); return d; };
 function coachWeekPayload(){
   const sat = lastSaturday(), from = plusDays(sat, -6), to = plusDays(sat, 9), p = plan();
-  const sessions = p ? planSessions(p).filter(x => x.date >= from && x.date < to).map(x => ({ id: x.id, datum: x.d, trening: x.w.name, min: woMin(x.w),
-    stanje: x.done ? "done" : x.skipped ? "skipped" : x.past ? (x.optional ? "optional, not done" : "missed") : x.today ? "today" : "upcoming" })) : null;
+  const sessions = p ? planSessions(p).filter(x => x.date >= from && x.date < to).map(x => ({ id: x.id, date: x.d, workout: x.w.name, min: woMin(x.w),
+    status: x.done ? "done" : x.skipped ? "skipped" : x.past ? (x.optional ? "optional, not done" : "missed") : x.today ? "today" : "upcoming" })) : null;
   return { sessions, from };
 }
 async function coachWeek(manual = false){
   const sat = lastSaturday(), key = "week:" + ymd(sat), note = coachNotes()[key];
   if(!manual && (!coachEnabled() || coachMode() !== "week" || coachPaused() || Date.now() - sat > 3 * 864e5 || note && (note.text || note.pending || Date.now() - note.at < 12 * 36e5))) return null;
   const { sessions, from } = coachWeekPayload(); let rides = [];
-  try{ rides = (await dbAll()).filter(r => r.start >= from.getTime()).sort((a, b) => a.start - b.start).map(r => ({ datum: ymd(new Date(r.start)), naziv: r.name,
-    min: Math.round(r.m.duration / 60), tss: r.m.tss, np: r.m.np, puls: r.m.avgHr || undefined,
-    intervali: (() => { const sc = (r.laps || []).filter(l => l.score != null && l.dur >= 30); return sc.length ? `${sc.filter(l => l.hit).length} of ${sc.length} within ±5% of target` : undefined; })() })); }catch{}
+  try{ rides = (await dbAll()).filter(r => r.start >= from.getTime()).sort((a, b) => a.start - b.start).map(r => ({ date: ymd(new Date(r.start)), name: r.name,
+    min: Math.round(r.m.duration / 60), tss: r.m.tss, np: r.m.np, hr: r.m.avgHr || undefined,
+    intervals: (() => { const sc = (r.laps || []).filter(l => l.score != null && l.dur >= 30); return sc.length ? `${sc.filter(l => l.hit).length} of ${sc.length} within ±5% of target` : undefined; })() })); }catch{}
   return coachAsk(key, { action: "week", plan: sessions ? { sessions } : null, rides }, "Weekly review", sat.getTime() + 12 * 36e5);
 }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") coachWeek().catch(() => {}); });
@@ -2337,7 +2334,7 @@ async function coachCheck(){
       .sort((a, b) => b.t - a.t).slice(0, 2);
     for(const a of todo){
       const x = planSessions().find(s => !isRide(s) && s.w.sport === icuSport(a.type) && s.d === String(a.start).slice(0, 10));
-      const planned = x ? { trening: x.w.name, opis: x.w.desc, min: woMin(x.w), km: x.w.km } : undefined;
+      const planned = x ? { workout: x.w.name, desc: x.w.desc, min: woMin(x.w), km: x.w.km } : undefined;
       try{ await coachAsk("icu:" + a.id, { icuId: a.id, planned }, a.name || a.type, a.t); }catch{ break; } }
   }catch(e){ console.warn("coach", e); }
   finally{ coachCheck.busy = false; }
@@ -2393,17 +2390,17 @@ async function coachQuestion(q){
   // kept short on purpose (cost): this week of the plan (and next week from Saturday on), the list of swaps only when a change is asked for
   const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   const until = plusDays(mon, mon.getTime() + 5 * 864e5 <= now ? 14 : 7);
-  const sessions = p ? planSessions(p).filter(x => x.date >= mon && x.date < until).map(x => ({ id: x.id, datum: x.d, trening: x.w.name, min: woMin(x.w),
-    stanje: x.done ? "done" : x.skipped ? "skipped" : x.past ? (x.optional ? "optional, not done" : "missed") : x.today ? "today" : "upcoming", zamijenjen: x.swapped || undefined })) : null;
+  const sessions = p ? planSessions(p).filter(x => x.date >= mon && x.date < until).map(x => ({ id: x.id, date: x.d, workout: x.w.name, min: woMin(x.w),
+    status: x.done ? "done" : x.skipped ? "skipped" : x.past ? (x.optional ? "optional, not done" : "missed") : x.today ? "today" : "upcoming", swapped: x.swapped || undefined })) : null;
   const wantsChange = /chang|swap|replac|instead|skip|move|shift|drop|remove|can'?t|cannot|too busy|no time|sick|illness|unwell|cold|flu|fever|travel|away|trip|postpone|cancel|easier|shorten|injur|hurt|pain|different workout|another workout|other workout/i.test(q);
   const wi = p ? Math.max(0, Math.min(planWeeks(p) - 1, Math.floor((now - fromYmd(p.start)) / (7 * 864e5)))) : 0;
-  const options = wantsChange && isStrengthPlan(p) ? ["A", "B", "C"].map(k => strengthWorkout(k, wi)).map(w => ({ id: w.id, naziv: w.name, min: w.min }))
-    : wantsChange ? [...new Map(Object.values(PLAN_WO).map(w => [w.id, w])).values()].map(w => ({ id: w.id, naziv: w.name, min: woMin(w), opis: String(w.desc || "").slice(0, 70) })) : [];
+  const options = wantsChange && isStrengthPlan(p) ? ["A", "B", "C"].map(k => strengthWorkout(k, wi)).map(w => ({ id: w.id, name: w.name, min: w.min }))
+    : wantsChange ? [...new Map(Object.values(PLAN_WO).map(w => [w.id, w])).values()].map(w => ({ id: w.id, name: w.name, min: woMin(w), desc: String(w.desc || "").slice(0, 70) })) : [];
   let rides = []; if(!icuOn()) try{ rides = (await dbAll()).filter(r => r.start > now - 21 * 864e5).sort((a, b) => b.start - a.start)   // intervals.icu already has them
-    .map(r => ({ datum: ymd(new Date(r.start)), naziv: r.name, min: Math.round(r.m.duration / 60), tss: r.m.tss, snaga: r.m.avgP, puls: r.m.avgHr || undefined })); }catch{}
+    .map(r => ({ date: ymd(new Date(r.start)), name: r.name, min: Math.round(r.m.duration / 60), tss: r.m.tss, power: r.m.avgP, hr: r.m.avgHr || undefined })); }catch{}
   const comments = Object.values(coachNotes()).filter(n => n.text).sort((a, b) => (b.date || b.at) - (a.date || a.at)).slice(0, 3)
-    .map(n => ({ trening: n.title, datum: ymd(new Date(n.date || n.at)), komentar: n.text.slice(0, 600) }));
-  const chat = coachChat().filter(x => x.a).slice(-2).flatMap(x => [{ sportas: x.q.slice(0, 400) }, { trener: x.a.slice(0, 600) }]);
+    .map(n => ({ workout: n.title, date: ymd(new Date(n.date || n.at)), comment: n.text.slice(0, 600) }));
+  const chat = coachChat().filter(x => x.a).slice(-2).flatMap(x => [{ athlete: x.q.slice(0, 400) }, { coach: x.a.slice(0, 600) }]);
   try{
     const r = await fetch("/api/coach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "ask", question: q, icuKey: icuKey() || undefined, ...coachAuth(), lang: coachLang(),
       notes: settings.coachAbout || "", athlete: { ftp: settings.ftp, maxHr: settings.maxHr, weight: settings.weight }, plan: p ? { sessions, options } : null, rides, comments, chat }) });
@@ -3059,7 +3056,7 @@ function openSummary(){
   renderReport($("#sum-report"), pendingRide);
 }
 function resetRide(){
-  S.started = false; S.running = false; S.samples = []; S.t = 0; S.woT = 0; S.dist = 0; S.v = 0; S.lastSeg = -1; S.bias = 1; pendingRide = null;
+  S.started = false; S.running = false; S.samples = []; S.t = 0; S.woT = 0; S.dist = 0; S.v = 0; S.lastSeg = -1; S.bias = 1; S.gear = settings.defaultGear; pendingRide = null;
   S.laps = []; S.lap = null; S.hrP = null; S.hrOff = 0;
   applyControl(); render();
 }
@@ -3090,7 +3087,7 @@ function fillLanguages(){
   sel.replaceChildren(...opts.map(o => new Option(o.label, o.value)));
   sel.value = saved;
 }
-function fillSettings(){ const f = $("#settings-form"); f.ftp.value = settings.ftp; f.weight.value = settings.weight; f.beep.checked = settings.beep; f.lapKm.value = lapKm(); f.pauseVideo.checked = settings.pauseVideo; f.pauseOn.value = pauseMode(); $("#yt-key-label").hidden = !!ytServer; $("#yt-status").textContent = ytServer ? PedalaI18n.t("YouTube API key is set at system level (YOUTUBE_API_KEY).") : ""; f.ytKey.value = ytServer ? "" : (settings.ytKey || ""); f.chainring.value = settings.chainring; f.cog.value = settings.cog; f.maxHr.value = settings.maxHr; f.voice.checked = settings.voice; fillLanguages(); fillVoices(); fillCoach(); }
+function fillSettings(){ const f = $("#settings-form"); f.ftp.value = settings.ftp; f.weight.value = settings.weight; f.beep.checked = settings.beep; f.lapKm.value = lapKm(); f.pauseVideo.checked = settings.pauseVideo; f.pauseOn.value = pauseMode(); $("#yt-key-label").hidden = !!ytServer; $("#yt-status").textContent = ytServer ? PedalaI18n.t("YouTube API key is set at system level (YOUTUBE_API_KEY).") : ""; f.ytKey.value = ytServer ? "" : (settings.ytKey || ""); f.chainring.value = settings.chainring; f.cog.value = settings.cog; f.defaultGear.value = settings.defaultGear; f.maxHr.value = settings.maxHr; f.voice.checked = settings.voice; fillLanguages(); fillVoices(); fillCoach(); }
 $("#app-version").textContent = APP_VERSION;
 $("#settings-form").addEventListener("input", e => { const f = e.currentTarget;
   if(e.target.name === "lang"){
@@ -3102,6 +3099,7 @@ $("#settings-form").addEventListener("input", e => { const f = e.currentTarget;
   const ftp = +f.ftp.value, wt = +f.weight.value; if(ftp >= 80 && ftp <= 600) settings.ftp = ftp; if(wt >= 30 && wt <= 200) settings.weight = wt;
   settings.beep = f.beep.checked; const lk = +f.lapKm.value; if(lk >= 1 && lk <= 50) settings.lapKm = lk; settings.pauseVideo = f.pauseVideo.checked; settings.pauseOn = f.pauseOn.value; if(!ytServer) settings.ytKey = f.ytKey.value.trim();
   const cr = +f.chainring.value, cg = +f.cog.value; if(cr >= 20 && cr <= 60) settings.chainring = cr; if(cg >= 10 && cg <= 30) settings.cog = cg;
+  const dg = +f.defaultGear.value; if(dg >= 1 && dg <= 24) settings.defaultGear = dg;
   const mh = +f.maxHr.value; if(mh >= 120 && mh <= 230) settings.maxHr = mh; settings.voice = f.voice.checked; settings.voiceName = f.voiceName.value; voice = null;
   if(e.target.name === "voiceName") fillVoices();
   store.set("settings", settings); });
@@ -3373,7 +3371,7 @@ $("#btn-click-yb").onclick = () => {
 
 $("#btn-start").onclick = () => { if(!S.started || !S.running) { S.started && S.autoPaused ? resume() : start(); } else pause(false); render(); };
 $("#btn-end").onclick = () => { pause(false); openSummary(); };
-/* phone remote: the phone (gear.html) shifts through the local server; the relay is /__remote/* */
+/* phone remote: the phone (remote.html) shifts through the local server; the relay is /__remote/* */
 const remote = { es: null, phones: 0, links: [], sent: "" };
 function remoteState(){ const c = currentSeg(); const mode = !S.workout || c?.s.free ? "gear" : c?.s.hr ? "hr" : "bias";
   return { gear: S.gear, mode, bias: S.bias, hrOff: S.hrOff, started: !!S.started, running: !!S.running }; }

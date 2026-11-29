@@ -45,7 +45,7 @@ Answer (the answer field):
 Plan changes (the changes field):
 - Propose changes only when the athlete asks for one or when one is clearly needed (illness, fatigue, travel); otherwise return an empty list.
 - session_id must be one of the listed sessions in the plan, and workout_id must be one of the listed possible workouts (or null).
-- The session's stanje field uses English status values such as done, skipped, missed, "optional, not done", today, and upcoming.
+- The session's status field uses English status values such as done, skipped, missed, "optional, not done", today, and upcoming.
 - replace: replace a session with another (workout_id); skip: skip it (e.g. illness, or replacing it with a run or swim outside Pedala; workout_id null); restore: restore the original session (workout_id null).
 - Do not change sessions that have already been completed; reason should briefly explain why.
 - In your answer, say what you propose: changes are applied only after the athlete confirms them in the app.`;
@@ -58,7 +58,7 @@ Review:
 - fitness and recovery: fitness, fatigue, sleep, resting heart rate, and HRV, when available;
 - what to watch for next week, with one or two specific tips for upcoming workouts.
 
-Rules: Write in the athlete's interface language, stated at the end of the message, warm and direct, second person singular; respect the athlete's notes and decisions; if there are signs of injury, illness, or overtraining, say so clearly without diagnosing; do not guess when data is missing. Each session's stanje field uses English status values such as done, skipped, missed, "optional, not done", today, and upcoming. Length: 120 to 220 words, plain text with no heading or markdown, no more than four short paragraphs.`;
+Rules: Write in the athlete's interface language, stated at the end of the message, warm and direct, second person singular; respect the athlete's notes and decisions; if there are signs of injury, illness, or overtraining, say so clearly without diagnosing; do not guess when data is missing. Each session's status field uses English status values such as done, skipped, missed, "optional, not done", today, and upcoming. Length: 120 to 220 words, plain text with no heading or markdown, no more than four short paragraphs.`;
 
 const ASK_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "changes"], properties: {
   answer: { type: "string" },
@@ -95,7 +95,7 @@ module.exports = async (req, res) => {
 
     // what the coach looks at; intervals.icu parts are optional (no key, or the service is down)
     const parts = [];
-    parts.push(section("Athlete", { ...pick(b.athlete || {}, ["ftp", "maxHr", "weight"]), danas: ymd(Date.now()) }));
+    parts.push(section("Athlete", { ...pick(b.athlete || {}, ["ftp", "maxHr", "weight"]), today: ymd(Date.now()) }));
     if(b.notes) parts.push(`## Athlete notes\n${String(b.notes).slice(0, 2000)}`);
     let exclude = null;
     if(b.ride){ parts.push(section("Session to comment on (Pedala, indoor trainer)", trimRide(b.ride))); exclude = b.ride.id; }
@@ -122,7 +122,7 @@ module.exports = async (req, res) => {
 async function ask(b, icuKey, res, ctx){
   const q = String(b.question || "").trim().slice(0, 2000);
   if(!q) return res.status(400).json({ error: "No question provided" });
-  const parts = [section("Athlete", { ...pick(b.athlete || {}, ["ftp", "maxHr", "weight"]), danas: ymd(Date.now()) })];
+  const parts = [section("Athlete", { ...pick(b.athlete || {}, ["ftp", "maxHr", "weight"]), today: ymd(Date.now()) })];
   if(b.notes) parts.push(`## Athlete notes\n${String(b.notes).slice(0, 2000)}`);
   if(b.plan){
     parts.push(section("This week's plan: sessions (id = session_id) and their state", b.plan.sessions || []));
@@ -150,7 +150,7 @@ async function ask(b, icuKey, res, ctx){
 
 /* Saturday review of the week: the plan around it, Pedala's rides, intervals.icu and wellness */
 async function week(b, icuKey, res, ctx){
-  const parts = [section("Athlete", { ...pick(b.athlete || {}, ["ftp", "maxHr", "weight"]), danas: ymd(Date.now()) })];
+  const parts = [section("Athlete", { ...pick(b.athlete || {}, ["ftp", "maxHr", "weight"]), today: ymd(Date.now()) })];
   if(b.notes) parts.push(`## Athlete notes\n${String(b.notes).slice(0, 2000)}`);
   if(b.plan) parts.push(section("Plan: past 7 days and next 8 days, with status", (b.plan.sessions || []).slice(0, 40)));
   if(Array.isArray(b.rides) && b.rides.length) parts.push(section("Pedala rides from the past 7 days", b.rides.slice(0, 15)));
@@ -242,12 +242,12 @@ async function icuContext(key, oneId){
   ]);
   return { one, parts: keep => [
     Array.isArray(acts) && section("All sessions from the last 4 weeks (intervals.icu)", acts.filter(keep).map(a => pick({
-      datum: a.start_date_local, vrsta: a.type, naziv: a.name, min: a.moving_time && Math.round(a.moving_time / 60),
-      km: a.distance && +(a.distance / 1000).toFixed(1), opterecenje: a.icu_training_load, puls: a.average_heartrate,
-      snaga: a.icu_average_watts || a.average_watts }, null))),
+      date: a.start_date_local, type: a.type, name: a.name, min: a.moving_time && Math.round(a.moving_time / 60),
+      km: a.distance && +(a.distance / 1000).toFixed(1), load: a.icu_training_load, hr: a.average_heartrate,
+      power: a.icu_average_watts || a.average_watts }, null))),
     Array.isArray(well) && section("Fitness and recovery (intervals.icu wellness, by day)", well.map(w => pick({
-      datum: w.id, kondicija: w.ctl && Math.round(w.ctl), umor: w.atl && Math.round(w.atl), puls_mirovanje: w.restingHR, hrv: w.hrv,
-      san_h: w.sleepSecs && +(w.sleepSecs / 3600).toFixed(1), ocjena_sna: w.sleepScore, spremnost: w.readiness, tezina: w.weight }, null))),
+      date: w.id, fitness: w.ctl && Math.round(w.ctl), fatigue: w.atl && Math.round(w.atl), resting_hr: w.restingHR, hrv: w.hrv,
+      sleep_h: w.sleepSecs && +(w.sleepSecs / 3600).toFixed(1), sleep_score: w.sleepScore, readiness: w.readiness, weight: w.weight }, null))),
   ].filter(Boolean) };
 }
 
@@ -263,19 +263,19 @@ const section = (title, data) => `## ${title}\n${JSON.stringify(data)}`;
 
 function trimRide(r){
   return pick({
-    naziv: r.name, pocetak: r.start, trening_opis: r.desc, plan: r.plan, ruta: r.route,
-    ftp: r.ftp, max_puls_postavke: r.maxHr, sazetak: r.m, dionice: (r.laps || []).slice(0, 60),
-    po_minutama: r.minutes,
+    name: r.name, start: r.start, workout_desc: r.desc, plan: r.plan, route: r.route,
+    ftp: r.ftp, max_hr_setting: r.maxHr, summary: r.m, laps: (r.laps || []).slice(0, 60),
+    per_minute: r.minutes,
   }, null);
 }
 function trimIcuActivity(a){
   return pick({
-    vrsta: a.type, naziv: a.name, pocetak: a.start_date_local, min: a.moving_time && Math.round(a.moving_time / 60),
-    km: a.distance && +(a.distance / 1000).toFixed(2), uspon_m: a.total_elevation_gain, puls: a.average_heartrate, max_puls: a.max_heartrate,
-    opterecenje: a.icu_training_load, snaga: a.icu_average_watts || a.average_watts, kadenca: a.average_cadence,
-    brzina_kmh: a.average_speed && +(a.average_speed * 3.6).toFixed(1), opis: a.description,
-    intervali: (a.icu_intervals || []).slice(0, 40).map(i => pick({
-      vrsta: i.type, oznaka: i.label, s: i.moving_time || i.elapsed_time, m: i.distance && Math.round(i.distance), puls: i.average_heartrate,
-      max_puls: i.max_heartrate, snaga: i.average_watts, kadenca: i.average_cadence, brzina_kmh: i.average_speed && +(i.average_speed * 3.6).toFixed(1) }, null)),
+    type: a.type, name: a.name, start: a.start_date_local, min: a.moving_time && Math.round(a.moving_time / 60),
+    km: a.distance && +(a.distance / 1000).toFixed(2), climb_m: a.total_elevation_gain, hr: a.average_heartrate, max_hr: a.max_heartrate,
+    load: a.icu_training_load, power: a.icu_average_watts || a.average_watts, cadence: a.average_cadence,
+    speed_kmh: a.average_speed && +(a.average_speed * 3.6).toFixed(1), desc: a.description,
+    intervals: (a.icu_intervals || []).slice(0, 40).map(i => pick({
+      type: i.type, label: i.label, s: i.moving_time || i.elapsed_time, m: i.distance && Math.round(i.distance), hr: i.average_heartrate,
+      max_hr: i.max_heartrate, power: i.average_watts, cadence: i.average_cadence, speed_kmh: i.average_speed && +(i.average_speed * 3.6).toFixed(1) }, null)),
   }, null);
 }

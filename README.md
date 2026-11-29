@@ -10,7 +10,7 @@
 - **Pedal drills** with cadence targets and cues: spin-ups, high/low cadence, low-cadence torque, cadence pyramid, single leg.
 - **Heart-rate workouts:** power is steered to keep your heart rate in Zone 2.
 - **Free ride and GPX routes** with 24 virtual gears (Zwift ratios); the trainer follows the gradient.
-- **Built-in climbs:** Alpe d'Huez, Mont Ventoux, Passo dello Stelvio, and Sljeme, Učka and Biokovo in Croatia (profiles built from published gradients).
+- **Built-in climbs:** Alpe d'Huez, Mont Ventoux and Passo dello Stelvio (profiles built from published gradients).
 - **Soft start:** flat road before the start and while paused, then power or gradient ramps back up, so the trainer never locks you into a heavy gear.
 
 **Screen**
@@ -98,7 +98,7 @@ Chrome only remembers Bluetooth devices with `chrome://flags/#enable-web-bluetoo
 
 The two pods are two separate devices. Connect the harder-gear pod with **Click +** and the easier-gear pod with **Click −** (wake only that pod before connecting). Every button on the + pod shifts up, every button on the − pod shifts down. If they end up swapped, use *Settings → Zwift Click → Set the + and − pod*. The left Click v2 pod often sends no presses unless it was recently unlocked in Zwift; then put both directions on the right pod: in *Set the + and − pod* press a button for +, then another button on the same pod for −.
 
-Use the phone remote when the Zwift Click pods go to sleep during a ride. Open `http://<the computer's LAN address>:8765/gear.html` on your phone; the Remote chip in Pedala's header shows the address; click it to display a QR code your phone can scan to open `gear.html`. Behind a TLS reverse proxy the chip shows the public `https://…/gear.html` instead (see `docs/nginx.conf` for the proxy headers and SSE settings). The + and − buttons do the same as the Click. The green dot means the phone is connected to an active ride. The Start and Finish buttons start, pause and end the ride; Finish asks for a confirmation first. The phone remote does not work when Pedala is deployed to Vercel.
+Use the phone remote when the Zwift Click pods go to sleep during a ride. Open `http://<the computer's LAN address>:8765/remote.html` on your phone and log in there once; the Remote chip in Pedala's header shows the address; click it to display a QR code your phone can scan to open `remote.html`. The session cookie is `Secure`, so over plain HTTP the phone will be asked again — use the `https://` address behind a TLS proxy to stay logged in (see `docs/docker.md`). Behind a TLS reverse proxy the chip shows the public `https://…/remote.html` instead (see `docs/nginx.conf` for the proxy headers and SSE settings). The + and − buttons do the same as the Click. The green dot means the phone is connected to an active ride. The Start and Finish buttons start, pause and end the ride; Finish asks for a confirmation first. The phone remote does not work when Pedala is deployed to Vercel.
 
 ### Voice
 
@@ -106,7 +106,7 @@ Announcements use the selected voice's language, not the interface language. *Se
 
 ## Languages
 
-The interface is in English by default. *Settings → Language* can follow the browser or switch to another language, and the choice is saved on that device. Hungarian translates the whole interface text. A language is one file in `lang/`: copy `lang/_template.js` to `lang/<code>.js`, set its code, name and locale, fill in the strings, then run `npm run langs` to add it to `lang/index.json`. English text is the key, so missing strings fall back to English. The login page, the phone remote (`gear.html`) and FIT/ICS metadata stay English; the virtual coach answers in the selected interface language.
+The interface is in English by default. *Settings → Language* can follow the browser or switch to another language, and the choice is saved on that device. Hungarian translates the whole interface text. A language is one file in `lang/`: copy `lang/_template.js` to `lang/<code>.js`, set its code, name and locale, fill in the strings, then run `npm run langs` to add it to `lang/index.json`. English text is the key, so missing strings fall back to English. The login page, the phone remote (`remote.html`) and FIT/ICS metadata stay English; the virtual coach answers in the selected interface language.
 
 ## Development
 

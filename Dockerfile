@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-COPY index.html i18n.js glossary.js qr.js sw.js manifest.webmanifest gear.html ./
+COPY index.html i18n.js glossary.js qr.js sw.js manifest.webmanifest remote.html ./
 COPY lang/ ./lang/
 COPY icons/ ./icons/
 COPY lib/ ./lib/

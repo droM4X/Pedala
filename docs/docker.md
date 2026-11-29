@@ -21,7 +21,7 @@ Override `HEALTHCHECK_URL` if you want to probe a different URL.
 
 The official image is built by GitHub Actions when a release is published and pushed to GHCR, for
 both amd64 and arm64. On the Raspberry Pi you can skip building and just
-`docker pull ghcr.io/drom4x/pedala:latest` (or use the release tag, e.g. `:v0.6.0`). Building locally
+`docker pull ghcr.io/drom4x/pedala:latest` (or use the release tag, e.g. `:v0.6.2`). Building locally
 with the commands above stays the fallback. The workflow can also be started by hand from GitHub's
 Actions tab; a manual run is tagged `sha-<commit>` only and never moves `:latest`.
 
@@ -85,16 +85,18 @@ Bluetooth adapter, no privileged mode and no `/dev` mounts. What the rider needs
 
 ## Phone remote
 
-Open `/gear.html` on a phone and point it at Pedala. Over plain LAN, open
-`http://<the host's LAN address>:8765/gear.html`, or scan the QR code from the Remote chip. Behind a
+Open `/remote.html` on a phone and point it at Pedala. Over plain LAN, open
+`http://<the host's LAN address>:8765/remote.html`, or scan the QR code from the Remote chip. Behind a
 TLS reverse proxy, open the same `https://` address the ride page uses (the QR and the copy button
 show it automatically, because the relay reports the forwarded origin); the phone page must be on
 `https://` there, since browsers block an `http://` EventSource/fetch from an `https://` page.
-`/gear.html` and `/__remote` are intentionally reachable without the login session — the phone has no
-session — and they carry only the gear/control state. The remote works from a Docker deployment but
-not from Vercel (Vercel has no `/__remote` relay). If the proxy forwards the container address instead
-of the public host, the QR falls back to the LAN `http://` addresses, which is why `docs/nginx.conf`
-forwards `Host $http_host`.
+`/remote.html` is behind the same login as the rest of Pedala, on Docker and on Vercel: log in once on
+the phone. The year-long session cookie is `Secure`, so keep the phone on the `https://` address behind
+the TLS proxy — over plain HTTP the browser will not keep the cookie and will ask again. The
+`/__remote` relay itself stays open because it has no session of its own and carries only gear/control
+state. The remote works from a Docker deployment but not from Vercel (Vercel has no `/__remote`
+relay). If the proxy forwards the container address instead of the public host, the QR falls back to
+the LAN `http://` addresses, which is why `docs/nginx.conf` forwards `Host $http_host`.
 
 ## ARM64 / Raspberry Pi
 

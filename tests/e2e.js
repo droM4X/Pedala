@@ -110,7 +110,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.equal(await p.evaluate(() => sessionDesc(PLAN_WO["p-z50"])), "Steady Zone 2 ride (65% of FTP). Conversational pace, cadence 85–95.");
     assert.equal(await p.evaluate(() => sessionLabel(strengthWorkout("A", 0))), "Strength A · legs and glutes");
     assert.match(await p.evaluate(() => sessionDesc(strengthWorkout("A", 0))), /^3 rounds: squat,/);
-    assert.equal(await p.evaluate(() => workoutLabel(BUILTIN_ROUTES[0])), "Sljeme (Cener, Sljemenska cesta)");
+    assert.equal(await p.evaluate(() => workoutLabel(BUILTIN_ROUTES[0])), "Alpe d'Huez (Bourg d'Oisans)");
     assert.equal(await p.evaluate(() => BUILTIN_ROUTES.find(r => r.id === "c-alpe").name), "Alpe d'Huez (Bourg d'Oisans)");
     await p.context().close();
 
@@ -122,7 +122,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.equal(await z.evaluate(() => workoutLabel(extraWorkout("brick", 0))), "zz:Brick · 5 min run");
     assert.equal(await z.evaluate(() => workoutLabel(PLAN_WO["p-z125"])), "zz:Zone 2 · 2.1 zz:h");
     assert.match(await z.evaluate(() => sessionDesc(PLAN_WO["p-z50"])), /^zz:Steady Zone 2 ride/);
-    assert.match(await z.evaluate(() => workoutLabel(BUILTIN_ROUTES[0])), /^zz:Sljeme/);
+    assert.match(await z.evaluate(() => workoutLabel(BUILTIN_ROUTES[0])), /^zz:Alpe d'Huez/);
     await z.click('[data-view="plan"]');
     assert.match(await z.textContent("#plan-body"), /zz:Sustainable 14 weeks/);
     await z.context().close();
@@ -569,13 +569,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   await test("English everywhere, in every browser", async () => {
     const p = await open({ speed: 200 });
-    const croatian = /[čćžšđ]|\b(je|na|ili|se|za|od|nije|treba|nema|vožnj\w*|trening\w*|Postavke|Spoji|Kreni|Tjedan|Zona|Puls|Kadenca|Brzina|Glazba|Snaga|Vrijeme|Još|Sljedeće)\b/i;
+    const croatian = /[\u010d\u0107\u017e\u0161\u0111]/i;
     const visible = () => p.evaluate(() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for(let n; (n = w.nextNode());){ const e = n.parentElement; if(e.closest("script,style") || !e.getClientRects().length) continue; const t = n.nodeValue.trim(); if(t) out.push(t); }
       document.querySelectorAll("[placeholder],[aria-label]").forEach(e => out.push(e.getAttribute("placeholder") || e.getAttribute("aria-label")));
       return out; });
     const left = [];
-    const check = async where => { for(const t of await visible()) if(croatian.test(t) && !/^(Učka|Sljeme|Biokovo)/.test(t)) left.push(where + ": " + t); };
+    const check = async where => { for(const t of await visible()) if(croatian.test(t)) left.push(where + ": " + t); };
     await check("ride");
     for(const v of ["plan", "workouts", "history", "progress", "settings"]){ await p.click(`[data-view="${v}"]`); await p.waitForTimeout(300); await check(v); }
     await p.click('[data-view="plan"]'); if(await p.$("#plan-go")) await p.click("#plan-go"); await p.waitForTimeout(300); await check("plan started");
@@ -640,7 +640,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   await test("coach: a saved ride and a run from intervals.icu each get a comment, Pedala's own upload does not", async () => {
     srv.setEnv({ OPENROUTER_API_KEY: "sk-test" }); srv.setOpenRouter({ reset: true }); srv.openrouter.length = 0;
-    const p = await open({ settings: { ftp: 160, maxHr: 185, weight: 100, coachAbout: "190 cm, vraćam se nakon pauze", coachMode: "each" } });
+    const p = await open({ settings: { ftp: 160, maxHr: 185, weight: 100, coachAbout: "190 cm, I am back after a break", coachMode: "each" } });
     await p.click('[data-view="settings"]'); await p.fill("#icu-key", "goodkey"); await p.click("#btn-icu"); await p.waitForTimeout(600);
     assert.match(await p.textContent("#coach-status"), /coach is on.*OPENROUTER_API_KEY/);
     await p.click("#chip-trainer"); await p.click("#c-sim"); await p.evaluate(() => setWorkout(allWorkouts().find(w => w.id === "b-ss")));
@@ -649,8 +649,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const ride = srv.openrouter.find(b => b.messages[1].content.includes("Pedala, indoor trainer"));
     assert.ok(ride, "the ride was sent to the coach");
     assert.equal(ride.model, "deepseek/deepseek-v4.1-flash-1017"); assert.equal(ride.fallbacks, undefined); assert.equal(ride.max_tokens, 4000);
-    assert.match(ride.messages[1].content, /190 cm, vraćam se nakon pauze/); assert.match(ride.messages[1].content, /po_minutama/);
-    assert.match(ride.messages[1].content, /Jutarnje trčanje/, "the last six weeks from intervals.icu are included");
+    assert.match(ride.messages[1].content, /190 cm, I am back after a break/); assert.match(ride.messages[1].content, /per_minute/);
+    assert.match(ride.messages[1].content, /Morning run/, "the last six weeks from intervals.icu are included");
     // the run from the watch gets its own comment when the app checks intervals.icu
     await p.evaluate(() => { coachCheck.at = 0; return coachCheck(); });
     await p.waitForFunction(() => store.get("coach", {})["icu:i777"]?.text, null, { timeout: 15000 });
@@ -921,7 +921,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.deepEqual(await p.evaluate(() => ["Run", "TrailRun", "Swim", "OpenWaterSwim", "Ride"].map(icuSport)), ["run", "run", "swim", "swim", null]);
     await p.evaluate(() => { store.set("coach", {}); coachCheck.at = 0; return coachCheck(); });   // comments synced from the earlier coach test
     await p.waitForFunction(() => store.get("coach", {})["icu:i777"]?.text, null, { timeout: 15000 });
-    assert.match(srv.openrouter.find(b => b.messages[1].content.includes("Jutarnje trčanje") && b.messages[1].content.includes("Session to comment on (intervals.icu)")).messages[1].content, /What the plan called for that day[\s\S]*1 km easy/);
+    assert.match(srv.openrouter.find(b => b.messages[1].content.includes("Morning run") && b.messages[1].content.includes("Session to comment on (intervals.icu)")).messages[1].content, /What the plan called for that day[\s\S]*1 km easy/);
     // swims and runs added to a running plan count only from the day they were added
     assert.equal(await p.evaluate(() => { const q = { ...plan(), extraFrom: ymd(new Date()) }; return planSessions(q).filter(x => !x.w.segs && x.d < q.extraFrom).length; }), 0);
     await p.evaluate(() => planUpdate(q => { q.extra = false; }));
@@ -995,12 +995,23 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     srv.setEnv({ YOUTUBE_API_KEY: null }); await p.context().close();
   });
 
+  await test("default gear: the Basic setting seeds the gear at load and on reset", async () => {
+    const p = await open();
+    assert.equal(await p.evaluate(() => __pedala.S.gear), 15);
+    await p.click('[data-view="settings"]'); await p.fill('[name="defaultGear"]', "18"); await p.waitForTimeout(100);
+    await p.reload(); await p.waitForFunction(() => Number.isFinite(__pedala.S.gear));
+    assert.equal(await p.evaluate(() => __pedala.S.gear), 18);
+    await p.evaluate(() => resetRide());
+    assert.equal(await p.evaluate(() => __pedala.S.gear), 18);
+    await p.context().close();
+  });
+
   await test("remote: the ride page listens, and a shift from outside moves the gear", async () => {
     const p = await open();
     await p.waitForFunction(() => __pedala.remote?.es?.readyState === 1);
-    await p.waitForFunction(() => __pedala.S.gear === 10);
+    await p.waitForFunction(() => __pedala.S.gear === 15);
     await fetch(B + "/__remote/shift", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: 1 }) });
-    await p.waitForFunction(() => __pedala.S.gear === 11, null, { timeout: 3000 });
+    await p.waitForFunction(() => __pedala.S.gear === 16, null, { timeout: 3000 });
     assert.equal(await p.evaluate(() => document.querySelector("#chip-remote").classList.contains("on")), false, "no phone yet");
     await p.context().close();
   });
@@ -1032,7 +1043,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const g0 = await p.evaluate(() => __pedala.S.gear);
     const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true, locale: "en-US" });
     const ph = await ctx.newPage(); ph.on("pageerror", e => pageErrors.push(e.message));
-    await ph.goto(B + "/gear.html");
+    await ph.goto(B + "/remote.html");
     await ph.waitForFunction(() => document.querySelector("#dot").classList.contains("on"), null, { timeout: 5000 });
     await ph.waitForFunction(g => document.querySelector("#value").textContent === String(g), g0, { timeout: 5000 });
     assert.equal(await ph.textContent("#title"), "Pedala remote", "the connected title is restored");
@@ -1050,7 +1061,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.waitForFunction(() => __pedala.remote?.es?.readyState === 1);
     const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true, locale: "en-US" });
     const ph = await ctx.newPage(); ph.on("pageerror", e => pageErrors.push(e.message));
-    await ph.goto(B + "/gear.html");
+    await ph.goto(B + "/remote.html");
     await ph.waitForFunction(() => document.querySelector("#dot").classList.contains("on"), null, { timeout: 5000 });
     assert.equal(await ph.evaluate(() => document.querySelector("#fin").disabled), true, "connected, but the ride has not started: finish is disabled");
     await ph.click("#go");
@@ -1092,7 +1103,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
         return new Real(url);
       };
     });
-    await ph.goto(B + "/gear.html");
+    await ph.goto(B + "/remote.html");
     await ph.waitForFunction(() => !document.querySelector("#conn").hidden && /Cannot reach/.test(document.querySelector("#title").textContent), null, { timeout: 5000 });
     assert.equal(await ph.inputValue("#addr"), B, "the reconnect form is prefilled with the server URL");
     await ph.click('#conn button[type="submit"]');
@@ -1104,18 +1115,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   await test("remote modal: the chip opens a centered modal with the link and a QR code, the X closes it", async () => {
     const p = await open();
-    await p.evaluate(() => { __pedala.remote.links = ["http://192.168.0.20:8765/gear.html"]; });
+    await p.evaluate(() => { __pedala.remote.links = ["http://192.168.0.20:8765/remote.html"]; });
     await p.click("#chip-remote");
     const dlg = p.locator("#dlg-remote");
     assert.equal(await dlg.evaluate(d => d.open), true, "the chip opens the modal");
-    assert.equal((await p.textContent("#remote-link")).trim(), "http://192.168.0.20:8765/gear.html");
+    assert.equal((await p.textContent("#remote-link")).trim(), "http://192.168.0.20:8765/remote.html");
     const svg = p.locator("#qr-box svg");
     assert.equal(await svg.count(), 1, "the QR is drawn");
     const box = await svg.boundingBox();
     const firstPath = await svg.locator("path").getAttribute("d");
-    await p.evaluate(() => { __pedala.remote.links = ["http://192.168.7.7:8765/gear.html"]; __pedala.openRemote(); });
+    await p.evaluate(() => { __pedala.remote.links = ["http://192.168.7.7:8765/remote.html"]; __pedala.openRemote(); });
     assert.notEqual(await svg.locator("path").getAttribute("d"), firstPath, "the QR changes with the current link");
-    assert.equal((await p.textContent("#remote-link")).trim(), "http://192.168.7.7:8765/gear.html");
+    assert.equal((await p.textContent("#remote-link")).trim(), "http://192.168.7.7:8765/remote.html");
     await p.evaluate(() => { __pedala.remote.links = []; __pedala.openRemote(); });
     assert.equal(await svg.count(), 0, "a missing address clears the QR");
     assert.equal(await p.locator("#remote-none").isVisible(), true);
@@ -1129,7 +1140,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   });
   await test("remote modal: English labels are translated", async () => {
     const p = await open({ locale: "en-US" });
-    await p.evaluate(() => { __pedala.remote.links = ["http://192.168.0.20:8765/gear.html"]; __pedala.openRemote(); });
+    await p.evaluate(() => { __pedala.remote.links = ["http://192.168.0.20:8765/remote.html"]; __pedala.openRemote(); });
     assert.equal((await p.textContent("#remote-copy")).trim(), "Copy");
     assert.equal((await p.textContent("#remote-scan")).trim(), "Scan the code with your phone or tablet");
     assert.equal(await p.locator("#remote-scan").isVisible(), true, "the hint shows above the code");
@@ -1183,11 +1194,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const shown = s => p.evaluate(q => { const el = document.querySelector(q); return !!el && el.getClientRects().length > 0; }, s);
     assert.equal(await shown("#o-hr-box"), false, "no strap: no heart-rate box");
     assert.equal(await shown("#o-gear-box"), true, "the gear box is there instead");
-    assert.equal(await p.textContent("#o-gear"), "10");
-    assert.equal(await p.textContent("#o-gear-lbl"), "Gear · ratio 2.04");
+    assert.equal(await p.textContent("#o-gear"), "15");
+    assert.equal(await p.textContent("#o-gear-lbl"), "Gear · ratio 3.03");
     await p.keyboard.press("ArrowUp"); await p.waitForTimeout(150);
-    assert.equal(await p.textContent("#o-gear"), "11", "the gear box follows the shift");
-    assert.equal(await p.textContent("#o-gear-lbl"), "Gear · ratio 2.22");
+    assert.equal(await p.textContent("#o-gear"), "16", "the gear box follows the shift");
+    assert.equal(await p.textContent("#o-gear-lbl"), "Gear · ratio 3.24");
     await p.evaluate(() => { __pedala.S.hrm = {}; render(); });   // a strap appears
     assert.equal(await shown("#o-hr-box"), true, "a strap brings the heart-rate box back");
     assert.equal(await shown("#o-gear-box"), true, "and the gear box stays, beside it");

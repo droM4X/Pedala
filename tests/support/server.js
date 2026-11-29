@@ -46,10 +46,10 @@ async function fakeIntervals(u, opt){
   // reading for the coach: a run from a watch, a ride uploaded by Pedala, wellness
   const today = new Date().toLocaleDateString("sv-SE");   // local YYYY-MM-DD, the same day the app's ymd() computes (UTC would differ just after midnight)
   if(u.pathname === "/api/v1/athlete/0/activities") return J([
-    { id: "i777", type: "Run", name: "Jutarnje trčanje", start_date_local: today + "T07:00:00", moving_time: 1800, distance: 5000, average_heartrate: 148, icu_training_load: 38 },
+    { id: "i777", type: "Run", name: "Morning run", start_date_local: today + "T07:00:00", moving_time: 1800, distance: 5000, average_heartrate: 148, icu_training_load: 38 },
     { id: "i555", type: "VirtualRide", name: "Pedala", external_id: "r-1", start_date_local: today + "T06:00:00", moving_time: 1620, icu_training_load: 38 }]);
   if(u.pathname === "/api/v1/athlete/0/wellness") return J([{ id: today, ctl: 6.2, atl: 15.4, restingHR: 52 }]);
-  if(u.pathname === "/api/v1/activity/i777") return J({ id: "i777", type: "Run", name: "Jutarnje trčanje", start_date_local: today + "T07:00:00", moving_time: 1800, distance: 5000,
+  if(u.pathname === "/api/v1/activity/i777") return J({ id: "i777", type: "Run", name: "Morning run", start_date_local: today + "T07:00:00", moving_time: 1800, distance: 5000,
     average_heartrate: 148, icu_intervals: [{ type: "WORK", moving_time: 900, distance: 2600, average_heartrate: 152 }] });
   return J({ error: "not found" }, 404);
 }

@@ -16,14 +16,14 @@ async function withServer(fn){
   await new Promise(r => s.listen(0, "127.0.0.1", r));
   try{ return await fn(`http://127.0.0.1:${s.address().port}`); } finally{ await new Promise(r => s.close(r)); }
 }
-async function login(base, user = "rider", password = "Tajna-šifra 1"){
+async function login(base, user = "rider", password = "Secret-pass 1"){
   const r = await fetch(base + "/__login", { method: "POST", redirect: "manual",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: "user=" + user + "&password=" + encodeURIComponent(password) + "&next=/" });
   return r.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
 }
 
-process.env.PEDALA_USER = "rider"; process.env.PEDALA_PASSWORD = "Tajna-šifra 1";
+process.env.PEDALA_USER = "rider"; process.env.PEDALA_PASSWORD = "Secret-pass 1";
 
 await test("docker server: no password returns 503", () => withServer(async base => {
   const saved = process.env.PEDALA_PASSWORD; delete process.env.PEDALA_PASSWORD;
@@ -93,16 +93,19 @@ await test("docker server: remote SSE works", () => withServer(async base => {
   assert.equal(shift.status, 204);
 }));
 
-await test("docker server: phone remote works without login", () => withServer(async base => {
-  const r = await fetch(base + "/gear.html"); const html = await r.text();
+await test("docker server: phone remote is behind the login, like every other page", () => withServer(async base => {
+  const guest = await fetch(base + "/remote.html", { headers: { accept: "text/html" } });
+  assert.equal(guest.status, 200); assert.match(await guest.text(), /<title>Pedala · login<\/title>/);
+  const r = await fetch(base + "/remote.html", { headers: { accept: "text/html", cookie: await login(base) } });
+  const html = await r.text();
   assert.equal(r.status, 200); assert.match(html, /Pedala remote|__remote\/events/);
 }));
 
 await test("docker server: profile from cookie reaches api", () => withServer(async base => {
-  process.env.PEDALA_USER2 = "ana"; process.env.PEDALA_PASSWORD2 = "druga";
+  process.env.PEDALA_USER2 = "ana"; process.env.PEDALA_PASSWORD2 = "second";
   const savedBlob = process.env.BLOB_READ_WRITE_TOKEN; delete process.env.BLOB_READ_WRITE_TOKEN;
   try{
-    const r = await fetch(base + "/api/sync", { headers: { cookie: await login(base, "ana", "druga") } });
+    const r = await fetch(base + "/api/sync", { headers: { cookie: await login(base, "ana", "second") } });
     assert.equal(r.status, 501); assert.deepEqual(await r.json(), { error: "noBlob" });
   } finally{
     delete process.env.PEDALA_USER2; delete process.env.PEDALA_PASSWORD2;

@@ -11,7 +11,7 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   /* ---------- middleware.js ---------- */
   const { default: mw } = await import(pathToFileURL(path.join(__dirname, "..", "middleware.js")).href);
   const req = (p, init = {}) => new Request("https://pedala.example" + p, init);
-  process.env.PEDALA_USER = "rider"; process.env.PEDALA_PASSWORD = "Tajna-šifra 1";
+  process.env.PEDALA_USER = "rider"; process.env.PEDALA_PASSWORD = "Secret-pass 1";
 
   await test("middleware: install files are public", async () => {
     for(const p of ["/manifest.webmanifest", "/sw.js", "/icons/icon-192.png"]) assert.equal(await mw(req(p)), undefined, p);
@@ -28,30 +28,30 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   await test("middleware: wrong password is refused, right one sets a year-long cookie", async () => {
     const post = body => mw(req("/__login", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body }));
     assert.match((await post("user=rider&password=nope&next=/")).headers.get("location"), /e=1/);
-    const ok = await post("user=rider&password=" + encodeURIComponent("Tajna-šifra 1") + "&next=/plan");
+    const ok = await post("user=rider&password=" + encodeURIComponent("Secret-pass 1") + "&next=/plan");
     assert.equal(ok.headers.get("location"), "/plan");
     cookie = ok.headers.get("set-cookie"); assert.match(cookie, /Max-Age=31536000/); assert.match(cookie, /HttpOnly/);
-    assert.equal((await post("user=rider&password=" + encodeURIComponent("Tajna-šifra 1") + "&next=//evil.example")).headers.get("location"), "/");
+    assert.equal((await post("user=rider&password=" + encodeURIComponent("Secret-pass 1") + "&next=//evil.example")).headers.get("location"), "/");
   });
   await test("middleware: the cookie lets requests through until the password changes", async () => {
     const withCookie = () => mw(req("/api/sync", { headers: { cookie: cookie.split(";")[0] } }));
     assert.equal(await withCookie(), undefined);
     process.env.PEDALA_PASSWORD = "nova"; assert.equal((await withCookie()).status, 401);
-    process.env.PEDALA_PASSWORD = "Tajna-šifra 1";
+    process.env.PEDALA_PASSWORD = "Secret-pass 1";
   });
   await test("middleware: a second profile logs in with its own password and gets its own namespace", async () => {
-    process.env.PEDALA_USER2 = "ana"; process.env.PEDALA_PASSWORD2 = "druga";
+    process.env.PEDALA_USER2 = "ana"; process.env.PEDALA_PASSWORD2 = "second";
     const post = body => mw(req("/__login", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body }));
-    assert.match((await post("user=ana&password=" + encodeURIComponent("Tajna-šifra 1") + "&next=/")).headers.get("location"), /e=1/, "not with the main password");
-    const ok = await post("user=ana&password=druga&next=/"), set = ok.headers.getSetCookie();
+    assert.match((await post("user=ana&password=" + encodeURIComponent("Secret-pass 1") + "&next=/")).headers.get("location"), /e=1/, "not with the main password");
+    const ok = await post("user=ana&password=second&next=/"), set = ok.headers.getSetCookie();
     assert.match(set[0], /^pedala_session=ana\./); assert.match(set[1], /^pedala_ns=ana;/); assert.doesNotMatch(set[1], /HttpOnly/);
     assert.equal(await mw(req("/api/sync", { headers: { cookie: set[0].split(";")[0] } })), undefined);
     assert.equal((await mw(req("/api/sync", { headers: { cookie: set[0].split(";")[0].replace("ana.", "rider.") } }))).status, 401, "a token is only good for its own user");
-    const main = (await post("user=rider&password=" + encodeURIComponent("Tajna-šifra 1") + "&next=/")).headers.getSetCookie();
+    const main = (await post("user=rider&password=" + encodeURIComponent("Secret-pass 1") + "&next=/")).headers.getSetCookie();
     assert.match(main[1], /^pedala_ns=; .*Max-Age=0/, "the main user has no namespace");
   });
   await test("middleware: a session cookie from before profiles still works", async () => {
-    const legacy = (await import("node:crypto")).createHmac("sha256", "Tajna-šifra 1").update("pedala-session:rider").digest("base64url");
+    const legacy = (await import("node:crypto")).createHmac("sha256", "Secret-pass 1").update("pedala-session:rider").digest("base64url");
     assert.equal(await mw(req("/api/sync", { headers: { cookie: "pedala_session=" + legacy } })), undefined);
   });
   await test("middleware: without PEDALA_PASSWORD nobody gets in", async () => {
@@ -106,7 +106,7 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   /* ---------- api/coach.js ---------- */
   const coach = require("../api/coach.js"), realFetch = global.fetch;
   const callCoach = async (method, body) => { let out; await coach({ method, body }, { setHeader(){}, status(c){ this.c = c; return this; }, json(o){ out = { status: this.c, body: o }; } }); return out; };
-  const coachRide = { id: "r-9", name: "Sweet spot", start: "2026-11-17T18:00:00Z", m: { duration: 1620, avgP: 134 }, laps: [], minutes: { podaci: [[0, 89, 59, 120]] } };
+  const coachRide = { id: "r-9", name: "Sweet spot", start: "2026-11-17T18:00:00Z", m: { duration: 1620, avgP: 134 }, laps: [], minutes: { data: [[0, 89, 59, 120]] } };
   await test("coach: off without OPENROUTER_API_KEY", async () => {
     delete process.env.OPENROUTER_API_KEY;
     assert.deepEqual((await callCoach("GET")).body, { enabled: false });
@@ -115,12 +115,12 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   await test("coach: the athlete's interface language is the answer language", async () => {
     process.env.OPENROUTER_API_KEY = "sk-test"; let sent;
     global.fetch = async (url, opt) => { sent = JSON.parse(opt.body);
-      return new Response(JSON.stringify({ model: "m", choices: [{ message: { content: JSON.stringify({ answer: "Jó.", changes: [] }) }, finish_reason: "stop" }] }), { status: 200 }); };
+      return new Response(JSON.stringify({ model: "m", choices: [{ message: { content: JSON.stringify({ answer: "Good.", changes: [] }) }, finish_reason: "stop" }] }), { status: 200 }); };
     try{
       for(const body of [
         { action: "comment", ride: coachRide, lang: "hu" },
         { action: "week", lang: "hu", plan: { sessions: [] }, rides: [] },
-        { action: "ask", question: "Kérdés", lang: "hu", plan: { sessions: [], options: [] } }]){
+        { action: "ask", question: "Question", lang: "hu", plan: { sessions: [], options: [] } }]){
         sent = null; const r = await callCoach("POST", body);
         assert.equal(r.status, 200, body.action);
         assert.ok(sent.messages[1].content.endsWith("Write your answer in Hungarian (hu)."), body.action + " ends with the language line");
@@ -265,14 +265,14 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   /* ---------- lib/remote.js ---------- */
   const http = require("node:http"), { createRemote, lanLinks } = require("../lib/remote.js");
 
-  async function relay(heartbeatMs){                      // a relay egy csupasz szerveren, hogy a szerver-bekötést ne ez tesztelje
+  async function relay(heartbeatMs){                      // a relay on a bare server, so the test does not exercise the server wiring
     const r = createRemote({ heartbeatMs });
     const srv = http.createServer((req, res) => { if(!r.route(req, res)){ res.statusCode = 404; res.end("no"); } });
     await new Promise(ok => srv.listen(0, ok));
     const base = `http://127.0.0.1:${srv.address().port}`;
     return { base, r, close: () => new Promise(ok => { r.close(); srv.close(ok); }) };
   }
-  const sse = (base, headers) => new Promise((ok, bad) => {              // egy nyitott SSE csatorna, a beérkező eseményekkel
+  const sse = (base, headers) => new Promise((ok, bad) => {              // one open SSE channel with the events that arrive on it
     const box = { events: [] }, req = http.get(base, { headers }, res => {
       res.setEncoding("utf8"); let buf = "";
       res.on("data", c => { buf += c; let i; while((i = buf.indexOf("\n\n")) >= 0){ box.events.push(parseSse(buf.slice(0, i))); buf = buf.slice(i + 2); } ok({ box, end: () => req.destroy() }); });
@@ -383,22 +383,22 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   await test("remote: http links for the phone, using the LAN address instead of localhost", () => {
     const ifs = { en0: [{ family: "IPv4", address: "192.168.0.20", internal: false }],
                   lo0: [{ family: "IPv4", address: "127.0.0.1", internal: true }] };
-    assert.deepEqual(lanLinks("localhost:8765", ifs), ["http://192.168.0.20:8765/gear.html"]);
-    assert.deepEqual(lanLinks("127.0.0.1:8765", ifs), ["http://192.168.0.20:8765/gear.html"]);
-    assert.deepEqual(lanLinks("192.168.0.20:8765", ifs), ["http://192.168.0.20:8765/gear.html"]);
+    assert.deepEqual(lanLinks("localhost:8765", ifs), ["http://192.168.0.20:8765/remote.html"]);
+    assert.deepEqual(lanLinks("127.0.0.1:8765", ifs), ["http://192.168.0.20:8765/remote.html"]);
+    assert.deepEqual(lanLinks("192.168.0.20:8765", ifs), ["http://192.168.0.20:8765/remote.html"]);
   });
   await test("remote: behind a TLS proxy the public host gets an https link, the LAN addresses stay http", () => {
     const ifs = { en0: [{ family: "IPv4", address: "192.168.0.20", internal: false }] };
-    assert.deepEqual(lanLinks("ride.example.com", ifs, "https"), ["https://ride.example.com/gear.html"]);
-    assert.deepEqual(lanLinks("ride.example.com:443", ifs, "https"), ["https://ride.example.com:443/gear.html"]);
-    assert.deepEqual(lanLinks("localhost:8765", ifs, "https"), ["http://192.168.0.20:8765/gear.html"], "the container port is plain HTTP");
+    assert.deepEqual(lanLinks("ride.example.com", ifs, "https"), ["https://ride.example.com/remote.html"]);
+    assert.deepEqual(lanLinks("ride.example.com:443", ifs, "https"), ["https://ride.example.com:443/remote.html"]);
+    assert.deepEqual(lanLinks("localhost:8765", ifs, "https"), ["http://192.168.0.20:8765/remote.html"], "the container port is plain HTTP");
   });
   await test("remote: the ride hello reports the forwarded origin from the proxy", async () => {
     const s = await relay();
     try{
       const ride = await sse(s.base + "/__remote/events?role=ride", { host: "ride.example.com", "x-forwarded-proto": "https" });
       const hello = await once(ride, "hello");
-      assert.deepEqual(hello.links, ["https://ride.example.com/gear.html"]);
+      assert.deepEqual(hello.links, ["https://ride.example.com/remote.html"]);
       ride.end();
     }finally{ await s.close(); }
   });
@@ -432,13 +432,13 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   const decodeQr = text => { const m = QR.encode(text), { data, width, height } = qrPixels(m); const r = jsQR(data, width, height); return r && r.data; };
 
   await test("qr: a URL survives the round trip through a real decoder", () => {
-    for(const text of ["http://192.168.0.20:8765/gear.html",
-                       "http://my-very-long-laptop-hostname.local:8765/gear.html",
+    for(const text of ["http://192.168.0.20:8765/remote.html",
+                       "http://my-very-long-laptop-hostname.local:8765/remote.html",
                        "x"])
       assert.equal(decodeQr(text), text, text);
   });
   await test("qr: the shortest version that fits, with a real quiet zone and a square matrix", () => {
-    const m = QR.encode("http://192.168.0.20:8765/gear.html");
+    const m = QR.encode("http://192.168.0.20:8765/remote.html");
     assert.ok(m.version >= 1 && m.version <= 6, `version ${m.version}`);
     assert.equal(m.size, 17 + 4 * m.version);
     assert.equal(m.modules[m.size - 8][8], true, "the dark module must be dark");
@@ -447,12 +447,12 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
     assert.match(svg, /^<svg /); assert.match(svg, /viewBox="0 0 \d+ \d+"/);
   });
   await test("qr: a longer payload gets a bigger version, not a truncated one", () => {
-    const short = QR.encode("http://a.b/c"), long = QR.encode("http://192.168.100.200:8765/gear.html?x=" + "y".repeat(60));
+    const short = QR.encode("http://a.b/c"), long = QR.encode("http://192.168.100.200:8765/remote.html?x=" + "y".repeat(60));
     assert.ok(long.version > short.version, `${short.version} -> ${long.version}`);
-    assert.equal(decodeQr("http://192.168.100.200:8765/gear.html?x=" + "y".repeat(60)), "http://192.168.100.200:8765/gear.html?x=" + "y".repeat(60));
+    assert.equal(decodeQr("http://192.168.100.200:8765/remote.html?x=" + "y".repeat(60)), "http://192.168.100.200:8765/remote.html?x=" + "y".repeat(60));
   });
   await test("qr: a payload too long for version 6 is refused, not truncated", () => {
-    assert.throws(() => QR.encode("http://192.168.0.20:8765/gear.html?" + "a".repeat(120)), /too long/i);
+    assert.throws(() => QR.encode("http://192.168.0.20:8765/remote.html?" + "a".repeat(120)), /too long/i);
     assert.throws(() => QR.encode(123), /expects a string/);
     assert.throws(() => QR.encode("hello", { ecc: "L" }), /ECC level M/);
   });

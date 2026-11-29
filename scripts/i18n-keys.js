@@ -201,7 +201,7 @@ const useful = k => (/\p{L}/u.test(k) || /\d[.,]\d.*[–+]/.test(k)) && !/^https
         store.set("coach", {
           "ride:r-keys-1": { text: "Good workout.", at: now, title: "Imported ride", date: now, usd: .003 },
           "ride:r-keys-2": { pending: true, at: now, title: "Imported ride", date: now },
-          "icu:i777": { error: "boom", at: now, title: "Jutarnje trčanje", date: now }
+          "icu:i777": { error: "boom", at: now, title: "Morning run", date: now }
         });
         store.set("coachChat", [
           { q: "I have a cold, what about this week?", at: now - 2000, a: "Rest instead.", usd: .004,
@@ -234,7 +234,7 @@ const useful = k => (/\p{L}/u.test(k) || /\d[.,]\d.*[–+]/.test(k)) && !/^https
     });
 
     await step("remote dialog", async () => {
-      await p.evaluate(() => { __pedala.remote.links = ["http://192.168.0.20:8765/gear.html"]; __pedala.openRemote(); });
+      await p.evaluate(() => { __pedala.remote.links = ["http://192.168.0.20:8765/remote.html"]; __pedala.openRemote(); });
       await wait(200);
       await p.evaluate(() => { __pedala.remote.links = []; __pedala.openRemote(); });
       await wait(200);
