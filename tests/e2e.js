@@ -1186,6 +1186,68 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
   });
 
+  await test("update notice: a newer version shows a red-bordered chip, dialog and link, then stays dismissed", async () => {
+    const errorsBefore = pageErrors.length;
+    const p = await open({ update: "0.7.0" });
+    await p.waitForFunction(() => !document.querySelector("#chip-update").hidden, null, { timeout: 5000 });
+    const chip = p.locator("#chip-update");
+    assert.equal(await chip.isVisible(), true);
+    assert.equal(await chip.evaluate(el => getComputedStyle(el).borderTopColor), "rgb(229, 72, 77)", "only the border is red");
+    await chip.click();
+    assert.equal(await p.locator("#dlg-update").evaluate(d => d.open), true);
+    assert.match(await p.textContent("#update-msg"), /0\.7\.0/);
+    assert.match(await p.textContent("#update-msg"), /Updating is recommended/);
+    assert.match(await p.getAttribute("#update-link", "href"), /\/releases$/);
+    await p.click("#dlg-update .dlg-acts [data-close]");
+    await p.waitForFunction(() => document.querySelector("#chip-update").hidden, null, { timeout: 2000 }); // the close event is queued
+    assert.equal(await chip.isVisible(), false, "closing hides the chip");
+    await p.reload();
+    await p.waitForTimeout(400);
+    assert.equal(await chip.isVisible(), false, "and it stays hidden after reload");
+    assert.equal(pageErrors.length, errorsBefore, "no page errors");
+    await p.context().close();
+  });
+
+  await test("update notice: an equal version shows no chip", async () => {
+    const p = await open({ update: "0.6.2" });
+    await p.waitForTimeout(400);
+    assert.equal(await p.locator("#chip-update").isVisible(), false);
+    await p.context().close();
+  });
+
+  await test("update notice: an invalid version is ignored silently", async () => {
+    const errorsBefore = pageErrors.length;
+    const p = await open({ update: "not-a-version" });
+    await p.waitForTimeout(400);
+    assert.equal(await p.locator("#chip-update").isVisible(), false);
+    assert.equal(pageErrors.length, errorsBefore, "no page errors");
+    await p.context().close();
+  });
+
+  await test("update notice: a CORS-blocked version file is ignored silently", async () => {
+    const errorsBefore = pageErrors.length;
+    const p = await open({ update: "0.7.0" });
+    await p.route("https://raw.githubusercontent.com/droM4X/Pedala/main/latest.json", r => r.fulfill({
+      contentType: "application/json", headers: { "access-control-allow-origin": "https://example.invalid" },
+      body: JSON.stringify({ version: "0.7.0", notes: "", date: "2026-11-30" })
+    }));
+    await p.reload();
+    await p.waitForTimeout(500);
+    assert.equal(await p.locator("#chip-update").isVisible(), false);
+    assert.equal(pageErrors.length, errorsBefore, "no page errors");
+    await p.context().close();
+  });
+
+  await test("update notice: the chip stays visible on the phone layout", async () => {
+    const errorsBefore = pageErrors.length;
+    const p = await open({ viewport: { width: 360, height: 640 }, mobile: true, update: "0.7.0" });
+    await p.waitForFunction(() => !document.querySelector("#chip-update").hidden, null, { timeout: 5000 });
+    assert.equal(await p.locator("#chip-update").isVisible(), true);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "no horizontal overflow");
+    assert.equal(pageErrors.length, errorsBefore, "no page errors");
+    await p.context().close();
+  });
+
   await test("remote: a deployed instance (no /__remote) costs one request and stops", async () => {
     const p = await browser.newContext().then(c => c.newPage());
     let hits = 0;

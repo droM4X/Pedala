@@ -46,6 +46,7 @@ button{cursor:pointer}
 .chip .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
 .chip.on .dot{background:var(--z3)}
 .chip.wait .dot{background:var(--z4)}
+.chip.update{border-color:var(--z6)}
 
 /* views */
 .view{min-height:0;display:none}
@@ -419,6 +420,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
     <button class="chip" id="chip-click-p"><span class="dot"></span><span>Click +</span></button>
     <button class="chip" id="chip-click-m"><span class="dot"></span><span>Click −</span></button>
     <button class="chip" id="chip-remote"><span class="dot"></span><span>Remote</span></button>
+    <button class="chip" id="chip-update" hidden><span class="dot"></span><span data-i18n="Update">Update</span></button>
   </header>
 
   <!-- RIDE -->
@@ -745,6 +747,14 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   <div class="dlg-acts"><button class="btn" id="remote-copy" type="button">Copy</button><button class="btn" data-close>Close</button></div>
 </dialog>
 
+<dialog id="dlg-update">
+  <button class="x" type="button" data-close aria-label="Close">✕</button>
+  <h2 data-i18n="New version available">New version available</h2>
+  <p id="update-msg"></p>
+  <p class="remote-link"><a id="update-link" href="https://github.com/droM4X/Pedala/releases" target="_blank" rel="noopener">https://github.com/droM4X/Pedala/releases</a></p>
+  <div class="dlg-acts"><button class="btn" data-close data-i18n="Close">Close</button></div>
+</dialog>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/qr.js"></script>
@@ -815,9 +825,14 @@ function cmpVer(a, b){
   }
   return 0;
 }
+let updateVersion = "";
 async function initVersion(){
-  const local = await readVersion(LOCAL_VERSION_URL);
+  const [local, latest] = await Promise.all([readVersion(LOCAL_VERSION_URL), UPDATE_URL ? readVersion(UPDATE_URL) : null]);
   if(local) $("#app-version").textContent = local;
+  if(!local || !latest || cmpVer(latest, local) <= 0 || store.get("updateDismissed", "") === latest) return;
+  updateVersion = latest;
+  setChip("#chip-update", "update", PedalaI18n.t("Update"));
+  $("#chip-update").hidden = false;
 }
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(LS+k); return v==null ? d : JSON.parse(v); }catch{ return d; } },
@@ -3115,6 +3130,16 @@ function fillLanguages(){
 }
 function fillSettings(){ const f = $("#settings-form"); f.ftp.value = settings.ftp; f.weight.value = settings.weight; f.beep.checked = settings.beep; f.lapKm.value = lapKm(); f.pauseVideo.checked = settings.pauseVideo; f.pauseOn.value = pauseMode(); $("#yt-key-label").hidden = !!ytServer; $("#yt-status").textContent = ytServer ? PedalaI18n.t("YouTube API key is set at system level (YOUTUBE_API_KEY).") : ""; f.ytKey.value = ytServer ? "" : (settings.ytKey || ""); f.chainring.value = settings.chainring; f.cog.value = settings.cog; f.defaultGear.value = settings.defaultGear; f.maxHr.value = settings.maxHr; f.voice.checked = settings.voice; fillLanguages(); fillVoices(); fillCoach(); }
 $("#app-version").textContent = "dev"; initVersion();
+$("#chip-update").onclick = () => {
+  if(!updateVersion) return;
+  $("#update-msg").textContent = PedalaI18n.t("Version {version} is available. Updating is recommended.", { version: updateVersion });
+  $("#update-link").href = UPDATE_REPO;
+  $("#dlg-update").showModal();
+};
+$("#dlg-update").addEventListener("close", () => {
+  if(updateVersion) store.set("updateDismissed", updateVersion);
+  $("#chip-update").hidden = true;
+});
 $("#settings-form").addEventListener("input", e => { const f = e.currentTarget;
   if(e.target.name === "lang"){
     const prev = settings.lang || "", next = f.lang.value;
