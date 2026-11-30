@@ -1248,6 +1248,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
   });
 
+  await test("update notice is translated to Hungarian", async () => {
+    const p = await open({ settings: { lang: "hu" }, locale: "hu-HU", update: "0.7.0" });
+    await p.waitForFunction(() => !document.querySelector("#chip-update").hidden, null, { timeout: 5000 });
+    assert.equal((await p.textContent("#chip-update")).trim(), "Frissítés");
+    await p.click("#chip-update");
+    assert.equal((await p.textContent("#dlg-update h2")).trim(), "Új verzió érhető el");
+    const msg = (await p.textContent("#update-msg")).trim();
+    assert.match(msg, /0\.7\.0/);
+    assert.match(msg, /Javasolt a frissítés/);
+    await p.context().close();
+  });
+
   await test("remote: a deployed instance (no /__remote) costs one request and stops", async () => {
     const p = await browser.newContext().then(c => c.newPage());
     let hits = 0;
