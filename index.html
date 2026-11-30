@@ -792,7 +792,33 @@ const SYNCED = ["settings", "plan", "workouts", "routes", "ytChannels", "ytPlayl
 /* profiles: a second person logged in (pedala_ns cookie, set by middleware.js) keeps everything under their own name */
 const NS = (() => { try{ const m = document.cookie.match(/(?:^|;\s*)pedala_ns=([^;]+)/); return m ? decodeURIComponent(m[1]).replace(/[^\w-]/g, "") : ""; }catch{ return ""; } })();
 const LS = "pedala." + (NS ? NS + "." : "");
-const APP_VERSION = "0.6.2";   // shown as v + this in Settings → About; bump it together with the git tag
+const UPDATE_URL = "https://raw.githubusercontent.com/droM4X/Pedala/main/latest.json"; // "" disables the notice (forks)
+const UPDATE_REPO = "https://github.com/droM4X/Pedala/releases";
+const LOCAL_VERSION_URL = "/latest.json";
+/* one small JSON per load; a missing or malformed file just means "unknown" */
+async function readVersion(url, ms = 5000){
+  try{
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+    let r;
+    try{ r = await fetch(url, { cache: "no-store", signal: ctl.signal }); }
+    finally{ clearTimeout(timer); }
+    if(!r.ok) return null;
+    const v = String((await r.json()).version ?? "").trim().replace(/^v/, "");
+    return /^\d+(\.\d+)*$/.test(v) ? v : null;
+  }catch{ return null; }
+}
+function cmpVer(a, b){
+  const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for(let i = 0; i < Math.max(x.length, y.length); i++){
+    const d = (x[i] || 0) - (y[i] || 0);
+    if(d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+async function initVersion(){
+  const local = await readVersion(LOCAL_VERSION_URL);
+  if(local) $("#app-version").textContent = local;
+}
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(LS+k); return v==null ? d : JSON.parse(v); }catch{ return d; } },
   set(k, v){
@@ -3088,7 +3114,7 @@ function fillLanguages(){
   sel.value = saved;
 }
 function fillSettings(){ const f = $("#settings-form"); f.ftp.value = settings.ftp; f.weight.value = settings.weight; f.beep.checked = settings.beep; f.lapKm.value = lapKm(); f.pauseVideo.checked = settings.pauseVideo; f.pauseOn.value = pauseMode(); $("#yt-key-label").hidden = !!ytServer; $("#yt-status").textContent = ytServer ? PedalaI18n.t("YouTube API key is set at system level (YOUTUBE_API_KEY).") : ""; f.ytKey.value = ytServer ? "" : (settings.ytKey || ""); f.chainring.value = settings.chainring; f.cog.value = settings.cog; f.defaultGear.value = settings.defaultGear; f.maxHr.value = settings.maxHr; f.voice.checked = settings.voice; fillLanguages(); fillVoices(); fillCoach(); }
-$("#app-version").textContent = APP_VERSION;
+$("#app-version").textContent = "dev"; initVersion();
 $("#settings-form").addEventListener("input", e => { const f = e.currentTarget;
   if(e.target.name === "lang"){
     const prev = settings.lang || "", next = f.lang.value;

@@ -15,7 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const srv = await start(), B = srv.url, browser = await chromium.launch(), pageErrors = [];
   /* a fresh browser profile; fake YouTube player that answers volume questions and records commands */
-  async function open({ viewport = { width: 1280, height: 860 }, speed = 100, voices = [], settings, mobile = false, locale = "en-US", cookies = [], keys = false, sync = true } = {}){
+  async function open({ viewport = { width: 1280, height: 860 }, speed = 100, voices = [], settings, mobile = false, locale = "en-US", cookies = [], keys = false, sync = true, update = "0.6.2" } = {}){
     const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, acceptDownloads: true, locale });
     if(cookies.length) await ctx.addCookies(cookies.map(([name, value]) => ({ name, value, url: B })));
     const p = await ctx.newPage(); p.on("pageerror", e => pageErrors.push(e.message)); p.on("dialog", d => d.accept());
@@ -25,6 +25,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
         if(d.event === "listening") parent.postMessage(JSON.stringify({ event: "infoDelivery", info: { volume: vol } }), "*");
         if(d.event === "command"){ if(d.func === "setVolume") vol = d.args[0]; parent.postMessage({ rec: d.func + "(" + d.args.join(",") + ")" }, "*"); } });</script></body>` }));
     await p.route("https://i.ytimg.com/**", r => r.fulfill({ body: "" }));
+    await p.route("https://raw.githubusercontent.com/droM4X/Pedala/main/latest.json", r => r.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ version: update, notes: "", date: "2026-11-30" })
+    }));
     await p.addInitScript(([vs, st]) => {
       window.__spoken = []; window.__rec = []; addEventListener("message", e => { if(e.data?.rec) __rec.push(e.data.rec); });
       speechSynthesis.getVoices = () => vs.map(([name, lang]) => ({ name, lang, voiceURI: name, localService: true }));
@@ -1156,6 +1161,28 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.equal(await p.locator("#qr-box svg").count(), 0, "no QR without an address");
     assert.equal(await p.locator("#remote-none").isVisible(), true, "an explanation is shown");
     assert.equal((await p.textContent("#remote-link")).trim(), "", "and no link");
+    await p.context().close();
+  });
+
+  await test("version from latest.json: About shows the installed version from the file", async () => {
+    const errorsBefore = pageErrors.length;
+    const p = await open();
+    await p.route(`${B}/latest.json`, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ version: "9.9.9", notes: "", date: "2026-11-30" }) }));
+    await p.reload();
+    await p.waitForFunction(() => document.querySelector("#app-version").textContent === "9.9.9", null, { timeout: 5000 });
+    assert.equal((await p.textContent("#app-version")).trim(), "9.9.9");
+    assert.equal(pageErrors.length, errorsBefore, "no page errors");
+    await p.context().close();
+  });
+
+  await test("version from latest.json: a missing file falls back to dev", async () => {
+    const errorsBefore = pageErrors.length;
+    const p = await open();
+    await p.route(`${B}/latest.json`, r => r.abort());
+    await p.reload();
+    await p.waitForFunction(() => document.querySelector("#app-version").textContent === "dev", null, { timeout: 5000 });
+    assert.equal((await p.textContent("#app-version")).trim(), "dev");
+    assert.equal(pageErrors.length, errorsBefore, "no page errors");
     await p.context().close();
   });
 
