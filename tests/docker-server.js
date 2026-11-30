@@ -54,6 +54,13 @@ await test("docker server: install files are public", () => withServer(async bas
     assert.equal((await fetch(base + p)).status, 200, p);
 }));
 
+await test("docker server: latest.json is served as JSON", () => withServer(async base => {
+  const r = await fetch(base + "/latest.json", { headers: { cookie: await login(base) } });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type"), /application\/json/);
+  assert.deepEqual(await r.json(), { version: "0.6.2", notes: "", date: "2026-11-29" });
+}));
+
 await test("docker server: traversal and node_modules are not served", () => withServer(async base => {
   const cookie = await login(base);
   for(const p of ["/node_modules/@vercel/blob/package.json", "/%2e%2e/package.json"]){

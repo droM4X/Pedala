@@ -11,7 +11,7 @@ const pkg = JSON.parse(read("package.json"));
 
 for(const token of ["node:22-alpine", "npm ci --omit=dev", "EXPOSE 8765", 'CMD ["node", "server.js"]'])
   assert.ok(dockerfile.includes(token), `Dockerfile: ${token}`);
-for(const path of ["index.html", "i18n.js", "glossary.js", "qr.js", "sw.js", "manifest.webmanifest", "remote.html",
+for(const path of ["index.html", "i18n.js", "glossary.js", "qr.js", "sw.js", "manifest.webmanifest", "remote.html", "latest.json",
   "lang/", "icons/", "lib/", "api/", "middleware.js", "server.js", "package.json", "package-lock.json"])
   assert.ok(dockerfile.includes(path), `Dockerfile copy: ${path}`);
 assert.doesNotMatch(dockerfile, /\bprivileged\b|\/dev\//);

@@ -12,7 +12,7 @@ const API = {
 const ROOT = __dirname;
 const TYPES = { ".png": "image/png", ".js": "text/javascript", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".html": "text/html; charset=utf-8" };
-const PUBLIC_FILES = new Set(["index.html", "manifest.webmanifest", "sw.js", "remote.html", "i18n.js", "glossary.js", "qr.js"]);
+const PUBLIC_FILES = new Set(["index.html", "manifest.webmanifest", "sw.js", "remote.html", "i18n.js", "glossary.js", "qr.js", "latest.json"]);
 const PUBLIC_DIRS = ["icons/", "lang/"];
 
 function createServer({ root = ROOT, mw } = {}){
