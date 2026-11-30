@@ -6,14 +6,65 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
-  build:
+  # The version file is written and published before the image is built. The two
+  # jobs used to run in parallel, and the build checked out the release tag —
+  # where latest.json still held the previous version.
+  publish-latest:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Write and commit latest.json
+        shell: bash
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+          NOTES: ${{ github.event.release.body }}
+          DATE: ${{ github.event.release.published_at }}
+        run: |
+          set -euo pipefail
+          # Pull before writing: git refuses to rebase with unstaged changes.
+          git pull --rebase origin main
+          jq -n --arg version "${VERSION#v}" --arg notes "$NOTES" --arg date "$DATE" \
+            '{version: $version, notes: $notes, date: $date}' > latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- latest.json; then
+            echo "latest.json unchanged for ${VERSION}"
+          else
+            git add latest.json
+            git commit -m "chore: publish latest.json ${VERSION}"
+            git push origin main
+          fi
+
+      # The build job checks out the tag (a different commit), so pass the exact
+      # file we just wrote instead of relying on what happens to be on main.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: latest-json
+          path: latest.json
+
+  build:
+    needs: publish-latest
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.publish-latest.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.sha }}
+
+      - name: Use the freshly published latest.json
+        if: github.event_name == 'release'
+        uses: actions/download-artifact@v4
+        with:
+          name: latest-json
+          path: .
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3

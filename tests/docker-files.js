@@ -45,5 +45,10 @@ assert.ok(workflow.includes("[:upper:]") && workflow.includes("[:lower:]"), "wor
 assert.doesNotMatch(workflow, /branches:\s*\[main\]/);
 for(const token of ["workflow_dispatch", "github.event_name", "sha-", "GITHUB_OUTPUT"])
   assert.ok(workflow.includes(token), `manual dispatch: ${token}`);
+// One workflow: publish latest.json first, then feed that exact file into the image build.
+for(const token of ["needs: publish-latest", "actions/upload-artifact@v4", "actions/download-artifact@v4", "name: latest-json", "always()"])
+  assert.ok(workflow.includes(token), `latest.json before the image build: ${token}`);
+assert.equal(fs.existsSync(path.join(ROOT, ".github/workflows/latest-json.yml")), false,
+  "the version publish job must live in docker-image.yml, not in a parallel workflow");
 
 console.log("docker packaging: ok");

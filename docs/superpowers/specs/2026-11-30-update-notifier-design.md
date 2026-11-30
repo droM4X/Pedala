@@ -56,15 +56,15 @@ Kezdeti tartalom a jelenlegi verzióval, hogy a fix URL azonnal működjön:
 
 A kliens csak a `version` mezőt használja; a `notes` és `date` a kért séma része, későbbi használatra.
 
-### 2. `.github/workflows/latest-json.yml` (új fájl)
+### 2. A `latest.json` publikálása a Docker workflowban
 
-- Trigger: `on: release: types: [published]` — nem kell `workflow_dispatch`, mert ilyenkor nincs release tag.
-- `permissions: contents: write`.
-- Egy lépés `jq`-vel, a release esemény payloadjából (API nélkül):
+- Ugyanaz a `.github/workflows/docker-image.yml` fájl, trigger: `on: release: types: [published]` + `workflow_dispatch`. A `publish-latest` job csak release-kor fut (a `build` `needs: publish-latest`).
+- `permissions: contents: write` és `packages: write`.
+- A `publish-latest` job `jq`-vel ír a release esemény payloadjából (API nélkül):
   - `version` = `${TAG#v}` (`v0.6.3` → `0.6.3`)
   - `notes` = a release body első sora/mondata
   - `date` = `github.event.release.published_at`
-- Commit github-actions bot identitással a `main`-re, `git pull --rebase` a push előtt (párhuzamos commitok ellen).
+- Commit github-actions bot identitással a `main`-re, `git pull --rebase` a push előtt (párhuzamos commitok ellen), majd az elkészült fájlt artifactként adja át a `build` jobnak. A build a release tagjéből néz ki, ahol a `latest.json` még régi — ezért az artifact felülírja a build kontextusban lévő fájlt, így a container mindig az új verziót tartalmazza, függetlenül a workflowk időzítésétől.
 - A commit a mainre új Vercel deploy-ot indíthat; ez ártalmatlan, mert a tartalmi változás csak a `latest.json`.
 
 ### 3. `index.html`

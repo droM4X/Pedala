@@ -1260,6 +1260,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
   });
 
+  await test("update notice link is white and underlined", async () => {
+    const p = await open({ update: "0.7.0" });
+    await p.waitForFunction(() => !document.querySelector("#chip-update").hidden, null, { timeout: 5000 });
+    await p.click("#chip-update");
+    const style = await p.locator("#update-link").evaluate(a => {
+      const s = getComputedStyle(a); return { color: s.color, decoration: s.textDecorationLine };
+    });
+    assert.equal(style.color, "rgb(233, 237, 243)", "theme text colour, not the browser's blue");
+    assert.equal(style.decoration, "underline");
+    await p.context().close();
+  });
+
   await test("remote: a deployed instance (no /__remote) costs one request and stops", async () => {
     const p = await browser.newContext().then(c => c.newPage());
     let hits = 0;
